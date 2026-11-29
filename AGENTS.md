@@ -56,6 +56,12 @@ request, wait for a human to merge, let Flux reconcile. Flux is the only writer.
 
    This also matters because `AGENTS.md` — these instructions — arrives the
    same way. If you skip the pull you may be working from an outdated copy.
+
+   The same staleness applies to any question about what the repo currently
+   contains: while you are only reading, the working tree can sit hundreds of
+   commits behind. Answer from `origin/main` — `git grep -n "<key>" origin/main
+   -- k8s/`, `git show origin/main:<path>` — rather than from the checked-out
+   files, or you will report something that was changed weeks ago as current.
 2. Edit manifests under `k8s/`.
 3. Validate what you can build: `kubectl kustomize k8s/<path>`. Do not reach for
    `kubectl apply --dry-run=server` — the API server authorizes a server-side
