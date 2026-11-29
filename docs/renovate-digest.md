@@ -57,11 +57,16 @@ Three cases need more:
   release yourself with `WebFetch` on the project's releases page. If you cannot find them, say that rather than
   guessing from the version bump.
 - **The notes mention a rename, removal, or required migration.** Check whether this repo is actually affected before
-  reporting it as a blocker. Grep the manifests for the affected key:
+  reporting it as a blocker. Grep the manifests for the affected key — against `origin/main`, never the working tree:
 
   ```bash
-  grep -rn "<renamed-values-key>" k8s/
+  git grep -n "<renamed-values-key>" origin/main -- k8s/
   ```
+
+  The clone this runs in is shared with interactive sessions and is routinely hundreds of commits behind `main`, so
+  `grep -rn "<key>" k8s/` answers from whichever stale branch happens to be checked out — and the answer reads as though
+  it were current. Whenever a line of the report turns on what this repo sets or pins, take it from `origin/main` and
+  say which revision you checked; a confident "we pin vX" taken from a stale tree is worse than "could not determine".
 
   "The chart renamed `foo.bar` and we set it in `k8s/infrastructure/traefik/release.yaml:42`" is worth a human's
   attention. "The chart renamed `foo.bar`, which we do not set" is noise — leave it out.
