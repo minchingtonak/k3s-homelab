@@ -230,7 +230,7 @@ spec:
     spec:
       containers:
         - name: redis
-          image: docker.io/redis:6.2-alpine@sha256:b362b5dff9d14d961dc3352db4776aba6a8c53ca2661d7c74ad2c121f82cdaea
+          image: docker.io/redis:6.2-alpine@sha256:3f9c6e23ed6bea3b41d0ef709fc164c1a0b7c00d5a21a60e0e9c33ada5496881
           command: ["redis-server"]
           ports:
             - name: redis
