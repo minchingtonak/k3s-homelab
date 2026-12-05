@@ -19,7 +19,7 @@ metadata:
 spec:
   scaleTargetRef:
     name: audiomuse-flask
-  minReplicaCount: 0
+  minReplicaCount: 1
   cooldownPeriod: 1800
   triggers:
     - type: external-push
