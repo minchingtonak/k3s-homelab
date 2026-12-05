@@ -135,7 +135,7 @@ spec:
     spec:
       containers:
         - name: audiomuse
-          image: ghcr.io/neptunehub/audiomuse-ai:3.7.5@sha256:096e68339f02de3dd0da6b5cade2e8e660093a448f70e84f650c782bfd307b4e
+          image: ghcr.io/neptunehub/audiomuse-ai:3.8.0@sha256:7e75b8b3586bcd460da9028534ce8e8111f9591d5669961d0044596b64cb1547
           env:
             - name: SERVICE_TYPE
               value: flask
@@ -209,7 +209,7 @@ spec:
     spec:
       containers:
         - name: audiomuse
-          image: ghcr.io/neptunehub/audiomuse-ai:3.7.5@sha256:096e68339f02de3dd0da6b5cade2e8e660093a448f70e84f650c782bfd307b4e
+          image: ghcr.io/neptunehub/audiomuse-ai:3.8.0@sha256:7e75b8b3586bcd460da9028534ce8e8111f9591d5669961d0044596b64cb1547
           env:
             - name: SERVICE_TYPE
               value: worker
