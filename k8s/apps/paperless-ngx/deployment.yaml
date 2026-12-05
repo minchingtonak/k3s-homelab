@@ -277,7 +277,7 @@ spec:
             - gotenberg
             - --api-timeout=600s
             - --chromium-disable-javascript=true
-            - --chromium-allow-list=file:///tmp/.*
+            - --chromium-allow-list=^file:///tmp/.*
           ports:
             - name: http
               containerPort: 3000
