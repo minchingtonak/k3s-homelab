@@ -231,6 +231,21 @@ caches the answer, and falls back to the raw ID when MusicBrainz cannot
 answer. Do the same in any new subscriber that needs a readable release
 name.
 
+## Backloggd sync and Anubis
+
+Backloggd fronts the site with Anubis/BotStopper. A challenged request gets
+**HTTP 200** with an `<script id="anubis_challenge">` JSON block, not a 403 —
+code that only checks the status reads the challenge page as an empty library.
+`k8s/apps/backloggd/scripts/steam_sync.py` solves the SHA-256 proof-of-work
+(`sha256(randomData + nonce)` with `difficulty` leading hex zeros) and retries
+with the clearance cookie. The operator deliberately chose to solve the
+challenge; do not remove it as bot evasion.
+
+Devise rejects a bad login with a **body-less HTTP 422**, so the script treats
+the status as the rejection signal; the old `Invalid Login or password` body
+string no longer appears. `/settings/` now 404s for signed-out sessions, so it
+is only a post-login identity probe.
+
 ## KEDA scale-to-zero enrollment
 
 Apps idle most of the day are enrolled in the KEDA HTTP add-on: an

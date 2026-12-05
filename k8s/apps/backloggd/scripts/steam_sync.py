@@ -15,7 +15,9 @@ combines the three into the weekly "log your games" reminder:
    user on their own data, with an honest User-Agent, strictly serialized
    requests spaced by BACKLOGGD_MIN_INTERVAL, a hard page cap, and an
    immediate abort on any 429 (a weekly run costs about a dozen requests).
-   Auth is a standard Rails/Devise form login that self-renews each run.
+   Backloggd fronts the site with Anubis, so challenge pages are solved with
+   a SHA-256 proof-of-work before the real request is retried. Auth is a
+   standard Rails/Devise form login that self-renews each run.
 3. ``ISteamUserStats/GetPlayerAchievements`` — for candidates Backloggd does
    not know yet, the first achievement unlock approximates the start date
    Steam does not record; last play remains the authoritative end date.
@@ -41,6 +43,7 @@ an evening unlock lands on the next UTC day.
 """
 
 import contextlib
+import hashlib
 import http.cookiejar
 import json
 import os
@@ -310,14 +313,102 @@ def _backloggd_throttle():
     _THROTTLE["last"] = time.monotonic()
 
 
-def backloggd_request(path, form=None, _retried_429=False):
+_ANUBIS_CHALLENGE = re.compile(
+    r'<script id="anubis_challenge" type="application/json">(.*?)</script>',
+    re.DOTALL,
+)
+
+
+def _anubis_challenge(body):
+    """Parse Anubis's challenge JSON, or return None when this is not one."""
+    match = _ANUBIS_CHALLENGE.search(body)
+    if not match:
+        return None
+    try:
+        return json.loads(match.group(1))
+    except ValueError:
+        return None
+
+
+def _solve_anubis(body, path):
+    """Solve Anubis's SHA-256 proof-of-work and return the cleared page.
+
+    Anubis serves the challenge as a normal 200 response, so this runs on the
+    body rather than an error code. ``fast`` and ``slow`` both hash
+    sha256(randomData + nonce) and want ``difficulty`` leading hex zeros; the
+    clearance cookie then rides in the shared cookiejar.
+    """
+    payload = _anubis_challenge(body)
+    if payload is None:
+        raise BackloggdRejected("Anubis challenge page could not be parsed")
+    rules = payload["rules"]
+    challenge = payload["challenge"]
+    if rules.get("algorithm", "fast") not in ("fast", "slow"):
+        raise BackloggdRejected(
+            f"backloggd uses unsupported Anubis algorithm "
+            f"{rules.get('algorithm')!r}"
+        )
+    difficulty = int(rules.get("difficulty") or challenge["difficulty"])
+    random_data = challenge["randomData"]
+    started = time.monotonic()
+    nonce = 0
+    prefix = "0" * difficulty
+    while True:
+        digest = hashlib.sha256(f"{random_data}{nonce}".encode()).hexdigest()
+        if digest.startswith(prefix):
+            break
+        nonce += 1
+        if nonce % 100_000 == 0 and time.monotonic() - started > 120:
+            raise BackloggdRejected(
+                "could not solve the Anubis challenge within 120s"
+            )
+    log(f"backloggd: solved Anubis challenge on {path} (difficulty {difficulty})")
+    query = urllib.parse.urlencode(
+        {
+            "id": challenge["id"],
+            "response": digest,
+            "nonce": str(nonce),
+            "redir": path,
+            "elapsedTime": str(int((time.monotonic() - started) * 1000)),
+        }
+    )
+    _backloggd_throttle()
+    pass_url = https_url(
+        BACKLOGGD_URL
+        + "/.within.website/x/cmd/anubis/api/pass-challenge?"
+        + query
+    )
+    with _BACKLOGGD_OPENER.open(pass_url, timeout=40) as resp:
+        cleared = resp.read().decode("utf-8", "replace")
+        if _anubis_challenge(cleared):
+            raise BackloggdRejected("Anubis challenge did not clear after solving")
+        return resp.status, resp.geturl(), cleared
+
+
+def backloggd_request(path, form=None, _retried_429=False, _retried_anubis=False):
     """One spaced Backloggd request (HTML out, carries the session cookie)."""
     _backloggd_throttle()
     url = https_url(BACKLOGGD_URL + path)
     data = urllib.parse.urlencode(form).encode() if form is not None else None
     try:
         with _BACKLOGGD_OPENER.open(url, data=data, timeout=40) as resp:
-            return resp.geturl(), resp.read().decode("utf-8", "replace")
+            status, final_url = resp.status, resp.geturl()
+            body = resp.read().decode("utf-8", "replace")
+        if _anubis_challenge(body):
+            if form is not None:
+                # A challenge consumes the POST body; clear it first, then
+                # re-submit the form. Retry only once so a clearance cookie
+                # that does not stick cannot loop.
+                if _retried_anubis:
+                    raise BackloggdRejected(
+                        "Anubis clearance did not stick for the form POST"
+                    )
+                _solve_anubis(body, path)
+                return backloggd_request(
+                    path, form=form, _retried_anubis=True
+                )
+            return _solve_anubis(body, path)
+        return status, final_url, body
     except urllib.error.HTTPError as exc:
         body = exc.read().decode("utf-8", "replace")
         if exc.code == 429:
@@ -338,12 +429,14 @@ def backloggd_request(path, form=None, _retried_429=False):
             ) from exc
         if exc.code in (403, 503) and "challenge" in body.lower():
             raise BackloggdRejected(
-                "backloggd served a bot challenge; refusing to evade it"
+                f"backloggd served an unsolvable bot challenge (HTTP {exc.code})"
             ) from exc
         if exc.code == 422:
             # Devise re-renders the form with a 422 on a rejected login;
-            # callers inspect the body rather than treat it as transport error.
-            return "", body
+            # callers inspect the status rather than treat it as transport
+            # error. Backloggd's form re-render is currently body-less, so
+            # status is the only reliable rejection signal.
+            return exc.code, exc.geturl(), body
         raise RuntimeError(f"backloggd {path} -> HTTP {exc.code}") from exc
 
 
@@ -369,7 +462,7 @@ def _retry_after_seconds(headers):
 
 def backloggd_login():
     """Form-login as the configured user; raise if the session does not stick."""
-    _, body = backloggd_request("/users/sign_in")
+    _, _, body = backloggd_request("/users/sign_in")
     # The login form's action carries a trailing slash (/users/sign_in/) and
     # Rails also exposes the same session token as a meta tag; both are more
     # stable than scraping an arbitrary form's hidden field (a token from a
@@ -380,7 +473,7 @@ def backloggd_login():
             "could not read the authenticity_token from Backloggd's login form "
             "(markup change?)"
         )
-    _, body = backloggd_request(
+    status, _, body = backloggd_request(
         "/users/sign_in",
         form={
             "authenticity_token": token.group(1),
@@ -389,14 +482,16 @@ def backloggd_login():
             "user[remember_me]": "1",
         },
     )
-    if "Invalid Login or password" in body:
+    # A rejected Devise login is a 422; the old marker string can still
+    # appear, but Backloggd currently sends an empty body with the 422.
+    if status == 422 or "Invalid Login or password" in body:
         raise BackloggdRejected(
             "Backloggd rejected those credentials — check BACKLOGGD_USERNAME "
             "(the login name) and BACKLOGGD_PASSWORD; not retrying to avoid a "
             "temporary account lock"
         )
     # Identity probe: /settings/ redirects to the login form when signed out.
-    final_url, _ = backloggd_request("/settings/")
+    _, final_url, _ = backloggd_request("/settings/")
     if final_url.rstrip("/").endswith("/users/sign_in"):
         raise BackloggdRejected("Backloggd login did not stick (credentials?)")
 
@@ -485,7 +580,7 @@ def fetch_backloggd_library():
             path = f"/u/{username}/games/added/type:{shelf}/" + (
                 f"?page={page}" if page > 1 else ""
             )
-            _, body = backloggd_request(path)
+            _, _, body = backloggd_request(path)
             parser = LibraryPageParser()
             parser.feed(body)
             parser.close()
