@@ -34,7 +34,9 @@ export PATH="/deps/node_modules/.bin:$PATH"
 # at runtime into an emptyDir (the container filesystem is read-only). The
 # CLI version is derived from the server's own /api/version so the pin can
 # never drift when Renovate bumps the windmill-server image; an unreachable
-# server fails the job before any sync.
+# server fails the job before any sync. Since Windmill 1.896.0 /api/version
+# returns only the edition ("CE") to unauthenticated callers, so send the
+# token to get the exact build ("CE v1.899.0").
 #
 # npm is the one external service contacted on every run, so the install is
 # hardened against transient outages: npm retries internally with a short
@@ -55,7 +57,13 @@ export npm_config_fetch_retry_mintimeout=5000
 export npm_config_fetch_retry_maxtimeout=15000
 export npm_config_fetch_timeout=45000
 
-SERVER_VERSION=$(curl -fsS --retry 3 --retry-delay 5 --retry-connrefused "$WMILL_BASE_URL/api/version" | sed 's/^.*v//')
+SERVER_VERSION=$(curl -fsS --retry 3 --retry-delay 5 --retry-connrefused \
+  -H "Authorization: Bearer ${WMILL_TOKEN}" \
+  "$WMILL_BASE_URL/api/version" | sed 's/^.*v//')
+if [[ ! "$SERVER_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+ ]]; then
+  echo "ERROR: /api/version did not return a build version (got '${SERVER_VERSION}'); is WMILL_TOKEN valid?" >&2
+  exit 1
+fi
 for attempt in 1 2 3; do
   if [ "$attempt" = 1 ]; then
     cache_flag=--prefer-offline
