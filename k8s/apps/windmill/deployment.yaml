@@ -38,7 +38,7 @@ spec:
     spec:
       containers:
         - name: postgres
-          image: docker.io/library/postgres:16@sha256:f1c3376c26f2609ab9f29f71f824103fe2fcd8ee0346485cb6122a4f93df6f94
+          image: docker.io/library/postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
           env:
             - name: POSTGRES_DB
               value: windmill
