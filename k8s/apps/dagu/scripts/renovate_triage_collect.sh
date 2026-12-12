@@ -5,6 +5,7 @@ set -euo pipefail
 REPO="${RENOVATE_TRIAGE_REPO:-minchingtonak/k3s-homelab}"
 API="https://api.github.com/repos/${REPO}"
 TARGET_PR="${TARGET_PR:-}"
+[[ "$TARGET_PR" != 0 ]] || TARGET_PR=""
 FORCE="${FORCE:-false}"
 MAX_PRS="${MAX_PRS:-40}"
 WORK="${DAG_RUN_WORK_DIR:-$PWD}"
