@@ -6,6 +6,7 @@ REPO="${RENOVATE_TRIAGE_REPO:-minchingtonak/k3s-homelab}"
 WORK="${DAG_RUN_WORK_DIR:-$PWD}"
 ARTIFACTS="${DAG_RUN_ARTIFACTS_DIR:-${WORK}/artifacts}"
 ITEMS_FILE="${WORK}/triage-items.json"
+RESULTS_FILE="${RESULTS_FILE:-}"
 RESULTS_JSON="${RESULTS_JSON:-}"
 [[ -n "$RESULTS_JSON" ]] || RESULTS_JSON='{}'
 DRY_RUN="${DRY_RUN:-false}"
@@ -22,7 +23,12 @@ fail() {
 [[ -n "${GH_TOKEN:-}" && "$GH_TOKEN" != FIXME* ]] || fail 'GH_TOKEN is missing or still a placeholder'
 [[ -f "$ITEMS_FILE" ]] || fail "missing collector output ${ITEMS_FILE}"
 jq -e 'type == "array"' "$ITEMS_FILE" >/dev/null || fail 'collector items were not an array'
-printf '%s' "$RESULTS_JSON" >"$WORK/results.json"
+if [[ -n "$RESULTS_FILE" ]]; then
+  cp "$RESULTS_FILE" "$WORK/results.json"
+else
+  [[ -n "$RESULTS_JSON" ]] || RESULTS_JSON='{}'
+  printf '%s' "$RESULTS_JSON" >"$WORK/results.json"
+fi
 jq -e 'type == "object"' "$WORK/results.json" >/dev/null || fail 'fanout result was not an object'
 
 api() {
