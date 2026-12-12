@@ -28,6 +28,9 @@ spec:
         - name: dagu
           image: ghcr.io/dagucloud/dagu:2.28.1@sha256:34f3ea4da72492681a646d941e0f0b055a980665ba37f0b52282fc480e736d2d
           command: ["dagu", "start-all"]
+          envFrom:
+            - secretRef:
+                name: renovate-triage
           env:
             - name: DAGU_TZ
               value: America/New_York
@@ -51,12 +54,6 @@ spec:
               value: "dagu.item.fyi"
             - name: HOME
               value: /dagu
-            # Used only by the Renovate triage DAG.
-            - name: GH_TOKEN
-              valueFrom:
-                secretKeyRef:
-                  name: renovate-triage
-                  key: GH_TOKEN
           ports:
             - name: http
               containerPort: 8080
