@@ -11,6 +11,7 @@ export HOME="$WORK/home"
 export NPM_CONFIG_CACHE="$WORK/npm-cache"
 
 exec 3>&1
+exec 4>&2
 exec >"$WORK/run.log" 2>&1
 trap 'status=$?; if ((status != 0)); then cat "$WORK/run.log" >&3; fi' EXIT
 
@@ -89,7 +90,24 @@ cp "$RUNTIME/settings.json" "$HOME/.pi/agent/settings.json"
   @docs/renovate-triage.md \
   @.triage-input.json \
   "Triage this Renovate pull request. Follow the supplied procedure exactly and return only the verdict JSON object." \
-  >"$WORK/events.jsonl"
+  2> >(tee -a "$WORK/run.log" >&4) \
+  | tee "$WORK/events.jsonl" \
+  | jq -rj '
+    if .type == "message_update" and .assistantMessageEvent.type == "text_delta" then
+      .assistantMessageEvent.delta
+    elif .type == "tool_execution_start" then
+      "\n[pi tool] \(.toolName) \((.args // {} | tojson)[0:600])\n"
+    elif .type == "tool_execution_end" then
+      "[pi tool] \(.toolName) \(if .isError then "failed" else "done" end) (\(((.durationMs // 0) / 1000 | floor))s)\n"
+    elif .type == "auto_retry_start" then
+      "\n[pi retry] \(.errorMessage)\n"
+    elif .type == "auto_retry_end" and (.success | not) then
+      "[pi retry] failed: \(.finalError // "unknown error")\n"
+    elif .type == "message_end" and .message.role == "assistant" and .message.stopReason == "error" then
+      "\n[pi error] \(.message.errorMessage // "unknown error")\n"
+    else empty end
+  ' >&4
+printf '\n' >&4
 
 node "$RUNTIME/verdict.mjs" extract \
   "$WORK/events.jsonl" "$REPO_DIR/.triage-input.json" "$WORK/verdict.json"
