@@ -6,10 +6,12 @@ resources:
   - pvc.yaml
   - configmap-env.yaml
   - deployment.yaml
+  - serviceaccount.yaml
   - service.yaml
   - ingressroute.yaml
   - secret-ssh.sops.yaml
   - secret-pbs-keys.sops.yaml
+  - secret-renovate-triage.sops.yaml
   - backup-verify.yaml
   - backup-verify-secret.sops.yaml
 configMapGenerator:
@@ -19,10 +21,14 @@ configMapGenerator:
   - name: dagu-dags
     files:
       - dags/backup.yaml
+      - dags/renovate-triage.yaml
   - name: dagu-scripts
     files:
       - scripts/pbs-backup-common.sh
       - scripts/local-pbs-backup.sh
+      - scripts/renovate_triage_collect.sh
+      - scripts/renovate_triage_publish.sh
+      - scripts/renovate_triage_notify.sh
       - scripts/cloud-pbs-backup.sh
   # CronJob volume references are not rewritten to hashed ConfigMap
   # names, so this generator must keep a stable name.

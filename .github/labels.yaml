@@ -44,3 +44,17 @@
 - name: hold
   color: "ee0701"
   description: Do not merge
+
+# Phase 1 agent triage labels (advisory; never trigger a merge)
+- name: triage/merge-now
+  color: "0e8a16"
+  description: Routine update; release notes and changed paths support manual merge
+- name: triage/read-first
+  color: "fb8500"
+  description: Human review or verification needed before merge
+- name: triage/hold
+  color: "b60205"
+  description: Evidence is missing, contradictory, or indicates an upstream blocker
+- name: triage/error
+  color: "d4c5f9"
+  description: Agent triage failed; inspect the Dagu child run before retrying

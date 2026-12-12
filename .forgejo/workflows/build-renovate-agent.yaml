@@ -1,0 +1,48 @@
+name: Build triage agent image
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docker/renovate-triage-agent/**"
+      - "scripts/renovate-triage-runtime/.dockerignore"
+      - "scripts/renovate-triage-runtime/package.json"
+      - "scripts/renovate-triage-runtime/pnpm-lock.yaml"
+      - "scripts/build-renovate-triage-agent-image.sh"
+      - "aqua.yaml"
+      - ".forgejo/workflows/build-renovate-agent.yaml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: renovate-triage-image-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: docker
+    timeout-minutes: 30
+    container:
+      image: docker.io/library/docker:29.1.2-cli@sha256:d525718bb067b852a3a33c49485e5f5ac412be1e6e76f7551bdc202d5a889f85
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install build tools
+        run: apk add --no-cache bash curl git jq
+
+      - name: Build and push image
+        env:
+          PUSH: "1"
+          FORGEJO_REGISTRY_USER: ${{ secrets.FORGEJO_REGISTRY_USER }}
+          FORGEJO_REGISTRY_TOKEN: ${{ secrets.FORGEJO_REGISTRY_TOKEN }}
+        run: bash scripts/build-renovate-triage-agent-image.sh
+
+      - name: Open digest update pull request
+        env:
+          GITHUB_PR_TOKEN: ${{ secrets.GITHUB_PR_TOKEN }}
+        run: bash scripts/open-renovate-triage-image-pr.sh

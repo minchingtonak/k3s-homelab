@@ -1,0 +1,33 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: dagu-renovate-triage-runner
+  namespace: agents
+  labels:
+    app.kubernetes.io/name: renovate-triage
+rules:
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["create", "get", "list", "watch", "delete"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: dagu-renovate-triage-runner
+  namespace: agents
+  labels:
+    app.kubernetes.io/name: renovate-triage
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: dagu-renovate-triage-runner
+subjects:
+  - kind: ServiceAccount
+    name: dagu
+    namespace: dagu

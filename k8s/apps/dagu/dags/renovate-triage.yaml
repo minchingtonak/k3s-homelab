@@ -1,0 +1,159 @@
+description: classify changed Renovate PRs; publish advisory labels and evidence only
+schedule: "0 9 * * 6" # Saturday 09:00 in DAGU_TZ (America/New_York)
+working_dir: /dagu/dags
+artifacts:
+  enabled: true
+shell: ["/bin/bash", "-o", "pipefail"]
+params:
+  - name: pr
+    default: ""
+    description: Optional open Renovate PR number to triage by itself
+  - name: force
+    default: false
+    type: boolean
+    description: Ignore valid same-SHA markers and triage again
+  - name: dry_run
+    default: false
+    type: boolean
+    description: Build the report without changing GitHub labels or comments
+  - name: max_prs
+    default: 40
+    type: integer
+    description: Maximum paid agent runs in this cycle (1-40)
+
+handler_on:
+  success:
+    run: bash /dagu/dags/scripts/renovate_triage_notify.sh succeeded
+    env:
+      - DRY_RUN: ${params.dry_run}
+  failure:
+    run: bash /dagu/dags/scripts/renovate_triage_notify.sh failed
+    env:
+      - DRY_RUN: ${params.dry_run}
+
+steps:
+  - id: collect
+    run: bash /dagu/dags/scripts/renovate_triage_collect.sh
+    env:
+      - TARGET_PR: ${params.pr}
+      - FORCE: ${params.force}
+      - MAX_PRS: ${params.max_prs}
+    outputs:
+      - name: items
+        type: json
+      - name: count
+      - name: total
+      - name: cached
+      - name: deferred
+
+  - id: fanout
+    action: dag.run
+    depends: collect
+    preconditions:
+      - condition: ${steps.collect.outputs.count}
+        expected: "num:>0"
+    with:
+      dag: renovate-triage-pr
+    parallel:
+      items: ${steps.collect.outputs.items}
+      max_concurrent: 2
+    output: RESULTS
+    # Publish successful verdicts even when another child fails.
+    continue_on:
+      failure: true
+
+  - id: publish
+    depends: fanout
+    run: bash /dagu/dags/scripts/renovate_triage_publish.sh
+    env:
+      - RESULTS_JSON: ${RESULTS}
+      - TOTAL: ${steps.collect.outputs.total}
+      - CACHED: ${steps.collect.outputs.cached}
+      - DEFERRED: ${steps.collect.outputs.deferred}
+      - DRY_RUN: ${params.dry_run}
+
+  - id: report_empty
+    depends: collect
+    preconditions:
+      - condition: ${steps.collect.outputs.count}
+        expected: "0"
+    run: bash /dagu/dags/scripts/renovate_triage_publish.sh
+    env:
+      - RESULTS_JSON: "{}"
+      - TOTAL: ${steps.collect.outputs.total}
+      - CACHED: ${steps.collect.outputs.cached}
+      - DEFERRED: ${steps.collect.outputs.deferred}
+      - DRY_RUN: ${params.dry_run}
+
+---
+name: renovate-triage-pr
+description: isolated, read-only Pi triage of one PR at one exact head SHA
+params:
+  type: object
+  additionalProperties: false
+  required: [number, head_sha, title, url, created_at, floor, security]
+  properties:
+    number: { type: integer, minimum: 1 }
+    head_sha: { type: string, pattern: "^[0-9a-f]{40}$" }
+    title: { type: string }
+    url: { type: string }
+    created_at: { type: string }
+    floor: { type: string, enum: [merge-now, read-first, hold] }
+    security: { type: boolean }
+
+kubernetes:
+  namespace: agents
+  service_account: renovate-triage
+  labels:
+    app.kubernetes.io/name: renovate-triage
+  pod_security_context:
+    run_as_non_root: true
+    run_as_user: 1000
+    run_as_group: 1000
+    fs_group: 1000
+    seccomp_profile: { type: RuntimeDefault }
+  security_context:
+    run_as_user: 1000
+    run_as_group: 1000
+    run_as_non_root: true
+    privileged: false
+    read_only_root_filesystem: true
+    allow_privilege_escalation: false
+    capabilities: { drop: [ALL] }
+    seccomp_profile: { type: RuntimeDefault }
+  resources:
+    requests: { cpu: 100m, memory: 512Mi }
+    limits: { cpu: "2", memory: 2Gi }
+
+steps:
+  - id: triage
+    action: kubernetes.run
+    with:
+      image: forgejo.item.fyi/akmin/renovate-triage-agent:1245f8ece31b-pnpm@sha256:4fa02f0e79e759eccf640a71bab0433e5acfea8aa9f40989329c95a4046242c3
+      env:
+        - name: PR_JSON
+          value: ${params}
+        - name: HOME
+          value: /work/home
+        - name: OPENROUTER_API_KEY
+          value_from:
+            secret_key_ref:
+              name: renovate-triage
+              key: OPENROUTER_API_KEY
+      volumes:
+        - name: work
+          empty_dir: { size_limit: 1Gi }
+        - name: tmp
+          empty_dir: { medium: Memory, size_limit: 256Mi }
+      volume_mounts:
+        - { name: work, mount_path: /work }
+        - { name: tmp, mount_path: /tmp }
+      active_deadline: 1800
+      backoff_limit: 0
+      cleanup_policy: delete
+      # Run the reviewed runtime from main; never execute PR code.
+      command: bash -c 'if ! git clone --quiet --filter=blob:none https://github.com/minchingtonak/k3s-homelab.git /work/repo >/work/clone.log 2>&1; then cat /work/clone.log >&2; exit 1; fi; cd /work/repo; exec bash scripts/renovate-triage-agent.sh'
+    output:
+      verdict:
+        from: stdout
+        decode: json

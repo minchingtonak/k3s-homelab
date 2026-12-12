@@ -19,6 +19,7 @@ spec:
       labels:
         app.kubernetes.io/name: dagu
     spec:
+      serviceAccountName: dagu
       securityContext:
         runAsUser: 0
         runAsGroup: 0
@@ -50,6 +51,12 @@ spec:
               value: "dagu.item.fyi"
             - name: HOME
               value: /dagu
+            # Used only by the Renovate triage DAG.
+            - name: GH_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: renovate-triage
+                  key: GH_TOKEN
           ports:
             - name: http
               containerPort: 8080
