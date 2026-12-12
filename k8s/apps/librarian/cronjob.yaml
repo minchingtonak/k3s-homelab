@@ -33,7 +33,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: librarian
-              image: forgejo.item.fyi/akmin/librarian:20261006-160651@sha256:e46a8c365e47007fbb69eac18862870819b8c59b68ce01953d9a2241af9a89db
+              image: forgejo.item.fyi/akmin/librarian:20261212-235225@sha256:0b3600db7f26958ca794810dff53f9bbbcecad1c451dd5a382ef19308bae6388
               env:
                 - name: LIBRARIAN_HEADLAMP_URL
                   value: https://headlamp.item.fyi
