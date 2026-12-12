@@ -104,6 +104,8 @@ Return one JSON object with no Markdown fence and no surrounding prose:
 }
 ```
 
-`pr` and `head_sha` must exactly match the input. Cite a changed file, release-note fact, or research result in each
-evidence item. Keep **merge-now** concise. Spend the available text on **read-first** and **hold**. If notes are missing,
-say so explicitly rather than guessing.
+`pr` and `head_sha` must exactly match the input. The 400/300-character limits are **hard limits**, not targets:
+reason must be at most 400 characters and every evidence item at most 300. Use one concise sentence per evidence item and
+at most four items; longer output fails validation and wastes the run. Cite a changed file, release-note fact, or research
+result in each evidence item. Keep **merge-now** concise. Spend the available text on **read-first** and **hold**. If notes
+are missing, say so explicitly rather than guessing.
