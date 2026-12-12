@@ -98,7 +98,7 @@ while IFS= read -r pr; do
   if [[ "$FORCE" != "true" && -n "$marker" ]]; then
     cached_sha="$(jq -r '.head_sha' <<<"$marker")"
     cached_number="$(jq -r '.pr' <<<"$marker")"
-    if [[ "$cached_sha" == "$(jq -r '.head_sha' <<<"$pr")" && "$cached_number" == "$number" ]]; then
+    if [[ "$cached_sha" == "$(jq -r '.head.sha' <<<"$pr")" && "$cached_number" == "$number" ]]; then
       jq -cn --argjson item "$item" --argjson marker "$marker" \
         '{item: $item, verdict: $marker.verdict}' >>"$WORK/cached.ndjson"
       continue
