@@ -116,7 +116,7 @@ while IFS= read -r verdict; do
     fi
     jq -cn --argjson number "$number" --arg verdict "$effective" \
       '{pr: $number, verdict: $verdict, dry_run: false}' >>"$WORK/published.ndjson"
-  done < <(jq -c '.outputs // [] | .[] | .verdict // empty' "$WORK/results.json")
+  done < <(jq -c '.results // [] | .[] | .outputValues.verdict // empty' "$WORK/results.json")
 
 # A failed child gets triage/error but no cache marker, so it retries next cycle.
 while IFS= read -r index; do

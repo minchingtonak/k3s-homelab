@@ -158,7 +158,7 @@ steps:
         - { name: tmp, mount_path: /tmp }
       active_deadline: 1800
       backoff_limit: 0
-      cleanup_policy: delete
+      cleanup_policy: keep
       # Run the reviewed runtime from main; never execute PR code.
       command: bash -c 'if ! git clone --quiet --filter=blob:none https://github.com/minchingtonak/k3s-homelab.git /work/repo >/work/clone.log 2>&1; then cat /work/clone.log >&2; exit 1; fi; cd /work/repo; exec bash scripts/renovate-triage-agent.sh'
     output:
