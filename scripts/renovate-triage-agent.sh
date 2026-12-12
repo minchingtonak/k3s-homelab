@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run one triage Job from the main checkout.
-# Successful stdout is the verdict JSON; diagnostics go to the run log.
+# Successful stdout carries a marked verdict line; diagnostics go to the run log.
 set -euo pipefail
 
 WORK=/work
@@ -111,5 +111,6 @@ printf '\n' >&4
 
 node "$RUNTIME/verdict.mjs" extract \
   "$WORK/events.jsonl" "$REPO_DIR/.triage-input.json" "$WORK/verdict.json"
-cat "$WORK/verdict.json" >&3
+printf 'RENOVATE_TRIAGE_VERDICT=' >&3
+jq -c . "$WORK/verdict.json" >&3
 trap - EXIT

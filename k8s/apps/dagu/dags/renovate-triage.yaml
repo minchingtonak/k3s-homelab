@@ -165,4 +165,4 @@ steps:
     output:
       verdict:
         from: stdout
-        decode: json
+        decode: text
