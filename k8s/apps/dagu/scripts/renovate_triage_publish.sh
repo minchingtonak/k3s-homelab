@@ -93,7 +93,7 @@ while IFS= read -r verdict; do
       "<!-- renovate-triage:\($marker) -->\n" +
       "**Renovate triage: \(.verdict)** — \(.reason | clean)\n\n" +
       (.evidence | map("- \(clean)") | join("\n")) +
-      "\n\n<sub>Head `\(.head_sha)`. Advisory phase 1 only; no merge was performed.</sub>"
+      "\n\n<sub>Head `\(.head_sha)`.</sub>"
     ' "$WORK/verdict-effective.json" >"$WORK/comment-${number}.md"
 
     if [[ "$DRY_RUN" == "true" ]]; then
