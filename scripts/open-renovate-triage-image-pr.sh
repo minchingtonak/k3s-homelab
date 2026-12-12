@@ -5,7 +5,7 @@ set -euo pipefail
 REPO="minchingtonak/k3s-homelab"
 DAG="k8s/apps/dagu/dags/renovate-triage.yaml"
 : "${TRIAGE_IMAGE_REF:?built image reference required}"
-: "${GITHUB_PR_TOKEN:?GitHub PR token required}"
+: "${DIGEST_PR_TOKEN:?GitHub PR token required}"
 [[ "$TRIAGE_IMAGE_REF" =~ ^forgejo\.item\.fyi/akmin/renovate-triage-agent:[^@]+@sha256:[0-9a-f]{64}$ ]] || {
   printf 'invalid triage image reference: %s\n' "$TRIAGE_IMAGE_REF" >&2
   exit 1
@@ -20,7 +20,7 @@ trap 'rm -rf "$work"' EXIT
 api() {
   local method="$1" path="$2" payload="${3:-}"
   local args=(--fail --silent --show-error -X "$method"
-    -H "Authorization: Bearer ${GITHUB_PR_TOKEN}"
+    -H "Authorization: Bearer ${DIGEST_PR_TOKEN}"
     -H 'Accept: application/vnd.github+json'
     -H 'X-GitHub-Api-Version: 2022-11-28')
   if [[ -n "$payload" ]]; then
@@ -36,7 +36,7 @@ if [[ -n "$existing" ]]; then
 fi
 
 umask 077
-printf 'https://x-access-token:%s@github.com\n' "$GITHUB_PR_TOKEN" >"$work/credentials"
+printf 'https://x-access-token:%s@github.com\n' "$DIGEST_PR_TOKEN" >"$work/credentials"
 git config --global credential.helper "store --file=$work/credentials"
 git clone --quiet --depth 1 "https://github.com/${REPO}.git" "$work/repo"
 cd "$work/repo"

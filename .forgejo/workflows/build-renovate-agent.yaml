@@ -44,5 +44,5 @@ jobs:
 
       - name: Open digest update pull request
         env:
-          GITHUB_PR_TOKEN: ${{ secrets.GITHUB_PR_TOKEN }}
+          DIGEST_PR_TOKEN: ${{ secrets.DIGEST_PR_TOKEN }}
         run: bash scripts/open-renovate-triage-image-pr.sh
