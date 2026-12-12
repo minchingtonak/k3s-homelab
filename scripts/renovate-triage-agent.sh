@@ -12,7 +12,7 @@ export NPM_CONFIG_CACHE="$WORK/npm-cache"
 
 exec 3>&1
 exec >"$WORK/run.log" 2>&1
-trap 'status=$?; if ((status != 0)); then cat "$WORK/run.log" >&2; fi' EXIT
+trap 'status=$?; if ((status != 0)); then cat "$WORK/run.log" >&3; fi' EXIT
 
 cd "$REPO_DIR"
 printf '%s' "$PR_JSON" >"$WORK/metadata.json"
@@ -49,6 +49,24 @@ printf 'PR head: ' && git rev-parse FETCH_HEAD
 cat "$WORK/diff.stat"
 
 PI="/opt/renovate-triage-runtime/node_modules/.bin/pi"
+export KUBECONFIG="$WORK/kubeconfig"
+cat >"$KUBECONFIG" <<EOF
+apiVersion: v1
+kind: Config
+clusters:
+  - name: in-cluster
+    cluster:
+      server: https://${KUBERNETES_SERVICE_HOST}:${KUBERNETES_SERVICE_PORT}
+      certificate-authority: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+users:
+  - name: in-cluster
+    user:
+      tokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token
+contexts:
+  - name: in-cluster
+    context: { cluster: in-cluster, user: in-cluster }
+current-context: in-cluster
+EOF
 kubectl version --client=true
 kubectl get namespaces --request-timeout=15s >/dev/null
 printf 'in-cluster API reachable\n'
