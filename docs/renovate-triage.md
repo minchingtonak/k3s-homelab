@@ -60,6 +60,17 @@ Use more research only when it changes the answer:
 - Helm chart changes deserve more scrutiny than container tag changes: look for CRD, RBAC, values, default, and migration
   changes. A stateful database or migration change is never routine.
 
+For rolling tags and digest updates, resolve both digests to upstream revisions and inspect the complete compare,
+including changelogs, database migrations, and shared/core changes—not only code for the named container. Before
+returning `merge-now`, check repository-wide companion image pins and which component owns database updates.
+
+For major or stateful updates and mutable version tags, resolve the exact target release. Check its upstream support/EOL
+status and relevant security advisories as well as compatibility. Return `hold` when the target is unsupported or has an
+unpatched security concern.
+
+Before any `merge-now`, confirm that every required migration, companion, support, and security check is complete and
+clean. An unchecked required check is not negative evidence; choose a more cautious verdict instead.
+
 Do not claim you read something you did not read. Do not treat a PR title, semver alone, green CI, or a clean-looking diff
 as proof of runtime safety. Do not recommend merging when release notes could not be found for a change whose behavior is
 unclear.
