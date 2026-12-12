@@ -28,10 +28,10 @@ args=(
 
 if [[ "$PUSH" == "1" ]]; then
   # CI supplies these explicitly; locally Docker's existing login is enough.
-  if [[ -n "${FORGEJO_REGISTRY_TOKEN:-}" ]]; then
-    : "${FORGEJO_REGISTRY_USER:?registry username required with a token}"
-    printf '%s' "$FORGEJO_REGISTRY_TOKEN" | docker login "$REGISTRY" \
-      --username "$FORGEJO_REGISTRY_USER" --password-stdin
+  if [[ -n "${REGISTRY_TOKEN:-}" ]]; then
+    : "${REGISTRY_USER:?registry username required with a token}"
+    printf '%s' "$REGISTRY_TOKEN" | docker login "$REGISTRY" \
+      --username "$REGISTRY_USER" --password-stdin
   fi
   args+=(--push)
 else
