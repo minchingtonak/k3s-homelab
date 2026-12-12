@@ -129,7 +129,7 @@ steps:
   - id: triage
     action: kubernetes.run
     with:
-      image: forgejo.item.fyi/akmin/renovate-triage-agent:1245f8ece31b-pnpm@sha256:4fa02f0e79e759eccf640a71bab0433e5acfea8aa9f40989329c95a4046242c3
+      image: forgejo.item.fyi/akmin/renovate-triage-agent:20261212-192657@sha256:a198a7f9fdffe8d90b1fb926cf23bf8692681c6b80bb6b1a12c3656962365f87
       env:
         - name: PR_JSON
           value: ${params}
