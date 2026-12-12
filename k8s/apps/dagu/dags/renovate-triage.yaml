@@ -64,7 +64,7 @@ steps:
       dag: renovate-triage-pr
     parallel:
       items: ${steps.collect.outputs.items}
-      max_concurrent: 2
+      max_concurrent: 5
     output: RESULTS
     # Publish successful verdicts even when another child fails.
     continue_on:
@@ -148,6 +148,11 @@ steps:
             secret_key_ref:
               name: renovate-triage
               key: OPENROUTER_API_KEY
+        - name: GITHUB_READ_TOKEN
+          value_from:
+            secret_key_ref:
+              name: renovate-triage
+              key: GITHUB_READ_TOKEN
       volumes:
         - name: work
           empty_dir: { size_limit: 1Gi }

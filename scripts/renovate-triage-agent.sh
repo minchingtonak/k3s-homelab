@@ -27,10 +27,7 @@ for resource in pulls files; do
     url="https://api.github.com/repos/minchingtonak/k3s-homelab/pulls/${number}/files?per_page=100"
     output="$WORK/files.json"
   fi
-  curl --fail --silent --show-error --retry 3 --retry-all-errors \
-    -H 'Accept: application/vnd.github+json' \
-    -H 'X-GitHub-Api-Version: 2022-11-28' \
-    "$url" >"$output"
+  bash "$RUNTIME/github-api.sh" "$url" >"$output"
 done
 
 node "$RUNTIME/verdict.mjs" prepare \

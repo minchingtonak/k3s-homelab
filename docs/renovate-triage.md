@@ -50,9 +50,11 @@ Renovate can rebase-forward a PR to a newer version.
 Use more research only when it changes the answer:
 
 - Read `/work/pr.json` if the attached body was truncated and the missing portion could contain a breaking change.
-- If release notes are missing, use `web_search` and `fetch_content` to find the upstream release or changelog. `curl`
-  remains available for direct public endpoints. Do not spend the entire budget trying to find notes; report them missing
-  instead.
+- If release notes are missing, use `web_search` and `fetch_content` to find the upstream release or changelog. Do not spend
+  the entire budget trying to find notes; report them missing instead.
+- For GitHub REST API requests, use `bash /work/repo/scripts/renovate-triage-runtime/github-api.sh <URL>` instead of calling
+  `api.github.com` with `curl` directly. The wrapper authenticates with `GITHUB_READ_TOKEN` and handles rate limits and
+  backoff. Do not print or expose that token. For other public endpoints, `curl` remains available.
 - For a renamed, removed, or changed configuration key, check whether `origin/main` actually sets it with `git grep`.
   Only report an impact when this repository is affected.
 - Inspect upstream source only for a major or suspicious change where release notes are insufficient. This phase does not
