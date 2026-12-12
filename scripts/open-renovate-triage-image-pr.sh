@@ -13,7 +13,12 @@ DAG="k8s/apps/dagu/dags/renovate-triage.yaml"
 
 digest="${TRIAGE_IMAGE_REF##*@sha256:}"
 short="${digest:0:12}"
+tagged_image="${TRIAGE_IMAGE_REF%%@*}"
+image_tag="${tagged_image##*:}"
 branch="renovate-triage-image/${short}"
+build_url="$(curl --fail --silent --show-error \
+  "${GITHUB_SERVER_URL:-https://forgejo.item.fyi}/api/v1/repos/${GITHUB_REPOSITORY:-akmin/k3s-homelab}/actions/runs/${GITHUB_RUN_ID:?Forgejo run ID required}/jobs" \
+  | jq -er '.[0].html_url')"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
@@ -57,11 +62,10 @@ fi
 git config user.name "homelab-image-builder"
 git config user.email "image-builder@minch.cc"
 git add "$DAG"
-git commit --quiet -m "chore(deps): update renovate-triage-agent image to ${short}"
+git commit --quiet -m "chore(deps): update renovate-triage-agent image to ${image_tag}"
 git push --quiet origin "$branch"
 
-title="chore(deps): update renovate-triage-agent image to ${short}"
-build_url="${GITHUB_SERVER_URL:-https://forgejo.item.fyi}/${GITHUB_REPOSITORY:-akmin/k3s-homelab}/actions/runs/${GITHUB_RUN_ID:-unknown}"
+title="chore(deps): update renovate-triage-agent image to ${image_tag}"
 payload="$(jq -n --arg title "$title" --arg head "$branch" --arg image "$TRIAGE_IMAGE_REF" --arg build "$build_url" '{
   title: $title,
   head: $head,
