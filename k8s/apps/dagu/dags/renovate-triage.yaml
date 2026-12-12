@@ -21,6 +21,14 @@ params:
     type: integer
     description: Maximum paid agent runs in this cycle (1-40)
 
+secrets:
+  - name: GH_TOKEN
+    provider: env
+    key: GH_TOKEN
+  - name: OPENROUTER_API_KEY
+    provider: env
+    key: OPENROUTER_API_KEY
+
 handler_on:
   success:
     run: bash /dagu/dags/scripts/renovate_triage_notify.sh succeeded
