@@ -75,6 +75,7 @@ printf 'in-cluster API reachable\n'
 mkdir -p "$HOME/.pi/agent"
 cp "$RUNTIME/settings.json" "$HOME/.pi/agent/settings.json"
 
+pi_started=$SECONDS
 "$PI" --mode json \
   --no-session \
   --no-extensions \
@@ -108,6 +109,23 @@ cp "$RUNTIME/settings.json" "$HOME/.pi/agent/settings.json"
     else empty end
   ' >&4
 printf '\n' >&4
+
+jq -s --argjson latency "$((SECONDS - pi_started))" '
+  def usage: [.[] | select(.type == "message_end" and .message.role == "assistant") | .message.usage];
+  {
+    latency_seconds: $latency,
+    input_tokens: (usage | map(.input // 0) | add // 0),
+    output_tokens: (usage | map(.output // 0) | add // 0),
+    reasoning_tokens: (usage | map(.reasoning // 0) | add // 0),
+    cache_read_tokens: (usage | map(.cacheRead // 0) | add // 0),
+    cache_write_tokens: (usage | map(.cacheWrite // 0) | add // 0),
+    total_tokens: (usage | map(.totalTokens // 0) | add // 0),
+    cost_usd: (usage | map(.cost.total // 0) | add // 0),
+    models: ([.[] | select(.type == "message_end" and .message.role == "assistant") | .message.model // empty] | unique)
+  }
+' "$WORK/events.jsonl" >"$WORK/usage.json"
+printf 'PI_USAGE=' >&4
+jq -c . "$WORK/usage.json" >&4
 
 node "$RUNTIME/verdict.mjs" extract \
   "$WORK/events.jsonl" "$REPO_DIR/.triage-input.json" "$WORK/verdict.json"
