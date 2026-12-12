@@ -64,12 +64,26 @@ For rolling tags and digest updates, resolve both digests to upstream revisions 
 including changelogs, database migrations, and shared/core changes—not only code for the named container. Before
 returning `merge-now`, check repository-wide companion image pins and which component owns database updates.
 
+For canary, prerelease, RC, nightly, or other non-stable targets, resolve the exact upstream revision and inspect its
+associated check suites/workflow runs. Green checks are necessary but not sufficient for `merge-now`. Failed or
+unexplained target-revision tests preclude `merge-now`; choose `read-first` for review or `hold` when they show a
+regression. If required CI evidence is unavailable, do not assume it passed.
+
+For major, stateful, prerelease, security-sensitive, or unusually old image targets, inspect the resolved image's OS
+package inventory or vulnerability metadata for relevant high/critical CVEs and available fixes. Distinguish application
+vulnerabilities from base-image package vulnerabilities. Return `hold` when the target is affected and no fixed target
+exists; recommend retargeting when a fixed release is available.
+
 For major or stateful updates and mutable version tags, resolve the exact target release. Check its upstream support/EOL
 status and relevant security advisories as well as compatibility. Return `hold` when the target is unsupported or has an
 unpatched security concern.
 
-Before any `merge-now`, confirm that every required migration, companion, support, and security check is complete and
-clean. An unchecked required check is not negative evidence; choose a more cautious verdict instead.
+Before any `merge-now`, confirm that every applicable check is complete: target revision, complete compare/release notes,
+migrations, companions, support/security, prerelease CI, and risk-triggered image CVEs. If a required check was not
+performed or its evidence is unavailable, choose a more cautious verdict. Never present an unchecked item as clean.
+
+Once a decisive `hold` finding is established, stop researching and return the verdict. Do not exhaust the budget
+collecting additional evidence for an already-determined result.
 
 Do not claim you read something you did not read. Do not treat a PR title, semver alone, green CI, or a clean-looking diff
 as proof of runtime safety. Do not recommend merging when release notes could not be found for a change whose behavior is
