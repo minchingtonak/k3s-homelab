@@ -45,4 +45,9 @@ jobs:
       - name: Open digest update pull request
         env:
           DIGEST_PR_TOKEN: ${{ secrets.DIGEST_PR_TOKEN }}
-        run: bash scripts/open-renovate-triage-image-pr.sh
+        run: >-
+          bash scripts/open-image-update-pr.sh
+          "renovate-triage-agent image"
+          "renovate-triage-image"
+          "k8s/apps/dagu/dags/renovate-triage.yaml"
+          "${TRIAGE_IMAGE_REF}"

@@ -1,0 +1,54 @@
+name: Build Librarian image
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docker/librarian/Dockerfile"
+      - "librarian/librarian/**"
+      - "librarian/bin/librarian"
+      - "librarian/pyproject.toml"
+      - "librarian/README.md"
+      - "librarian/.dockerignore"
+      - "scripts/build-librarian-image.sh"
+      - ".forgejo/workflows/build-librarian.yaml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: librarian-image-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: docker
+    timeout-minutes: 30
+    container:
+      image: docker.io/library/docker:29.1.2-cli@sha256:d525718bb067b852a3a33c49485e5f5ac412be1e6e76f7551bdc202d5a889f85
+    steps:
+      - name: Install build tools
+        run: apk add --no-cache bash curl git jq
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build and push image
+        env:
+          LIBRARIAN_IMAGE_PUSH: "1"
+          REGISTRY_USER: ${{ secrets.REGISTRY_USER }}
+          REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
+        run: bash scripts/build-librarian-image.sh
+
+      - name: Open digest update pull request
+        env:
+          DIGEST_PR_TOKEN: ${{ secrets.DIGEST_PR_TOKEN }}
+        run: >-
+          bash scripts/open-image-update-pr.sh
+          "librarian image"
+          "librarian-image"
+          "k8s/apps/librarian/cronjob.yaml"
+          "${LIBRARIAN_IMAGE_REF}"
