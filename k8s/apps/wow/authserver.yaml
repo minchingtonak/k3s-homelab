@@ -41,7 +41,7 @@ spec:
               echo "waiting for acore_auth schema (worldserver db-import)"; sleep 5; done
       containers:
         - name: authserver
-          image: acore/ac-wotlk-authserver:master@sha256:fd4c7f97fb0ad97d501625e6c721b8469c319d9f6e87898b986b96b3c63a20da
+          image: acore/ac-wotlk-authserver:master@sha256:8d699a3b3e200527f4995ed78b00a7c43235d7b6ba710ff50d574b192b00bea0
           tty: true
           env:
             - name: TZ
