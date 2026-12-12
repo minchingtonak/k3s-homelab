@@ -29,7 +29,7 @@ jobs:
       image: docker.io/library/docker:29.1.2-cli@sha256:d525718bb067b852a3a33c49485e5f5ac412be1e6e76f7551bdc202d5a889f85
     steps:
       - name: Install build tools
-        run: apk add --no-cache bash curl git jq
+        run: apk add --no-cache bash curl git jq nodejs
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
