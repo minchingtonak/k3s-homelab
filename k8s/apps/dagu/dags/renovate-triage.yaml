@@ -65,7 +65,6 @@ steps:
     parallel:
       items: ${steps.collect.outputs.items}
       max_concurrent: 5
-    output: RESULTS
     # Publish successful verdicts even when another child fails.
     continue_on:
       failure: true
