@@ -32,7 +32,7 @@ done
 base="$(jq -er '.base' <<<"$registry_entry")"
 profile="$(jq -er '.profile' <<<"$registry_entry")"
 export BASE_BRANCH="$base" TARGET_REPO="$repo"
-prompt="$(jq -er '.prompt | select(startswith("/") | not and (contains("..") | not))' <<<"$registry_entry")"
+prompt="$(jq -er '.prompt | select((startswith("/") | not) and (contains("..") | not))' <<<"$registry_entry")"
 
 if ! git clone --quiet --filter=blob:none --branch "$base" \
   "https://github.com/${repo}.git" "$REPO_DIR"; then
@@ -131,7 +131,7 @@ pi_latency=$((SECONDS - pi_started))
 node "$RUNTIME/verdict.mjs" extract \
   "$WORK/events.jsonl" "$REPO_DIR/.triage-input.json" "$WORK/verdict.json"
 
-jq -cn --argjson latency "$pi_latency" '
+jq -cs --argjson latency "$pi_latency" '
   def usage: [.[] | select(.type == "message_end" and .message.role == "assistant") | .message.usage // {}];
   {
     latency_seconds: $latency,

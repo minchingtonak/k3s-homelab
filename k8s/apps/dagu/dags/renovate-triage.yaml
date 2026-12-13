@@ -46,7 +46,7 @@ steps:
   - id: collect
     run: bash /dagu/dags/scripts/renovate_triage_collect.sh
     env:
-      - TARGET_REPO: ${params.repo}
+      - RENOVATE_TRIAGE_REPO: ${params.repo}
       - TARGET_PR: ${params.pr}
       - FORCE: ${params.force}
       - MAX_PRS: ${params.max_prs}

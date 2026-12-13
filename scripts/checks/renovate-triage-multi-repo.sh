@@ -12,6 +12,10 @@ ARTIFACTS="$TMP/artifacts"
 mkdir -p "$FIXTURES" "$MOCK_BIN" "$WORK" "$ARTIFACTS"
 export FIXTURES
 
+grep -F 'RENOVATE_TRIAGE_REPO: ${params.repo}' "$ROOT/k8s/apps/dagu/dags/renovate-triage.yaml" >/dev/null
+grep -F '.prompt | select((startswith("/") | not) and (contains("..") | not))' "$ROOT/scripts/renovate-triage-agent.sh" >/dev/null
+grep -F 'jq -cs --argjson latency' "$ROOT/scripts/renovate-triage-agent.sh" >/dev/null
+
 K3S_CACHED_SHA=1111111111111111111111111111111111111111
 K3S_QUEUED_SHA=5555555555555555555555555555555555555555
 HAC_SHA=2222222222222222222222222222222222222222
