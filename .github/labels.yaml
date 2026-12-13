@@ -41,6 +41,9 @@
   description: Major version bump
 
 # Manual labels
+- name: do-not-merge
+  color: "ee0701"
+  description: Do not merge
 - name: hold
   color: "ee0701"
   description: Do not merge
