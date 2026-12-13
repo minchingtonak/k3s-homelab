@@ -34,7 +34,7 @@ spec:
         fsGroup: 100000
       containers:
         - name: listenarr
-          image: ghcr.io/listenarrs/listenarr:canary-1.11.0@sha256:6850437ddf1445e5ff851a4b82cc33f639ba763bbb5a2dcf4a88c6ab78ec6700
+          image: ghcr.io/listenarrs/listenarr:canary-1.11.3@sha256:8d30a21918dc130d38f4c5e3ad5e9b3a8b8152670ae1d9ab82aa8b2e66e3b725
           env:
             - name: PUID
               value: "100000"
