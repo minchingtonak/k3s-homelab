@@ -17,6 +17,13 @@ const assertMetadata = (value) => {
     fail('metadata is not an object');
   }
   if (!Number.isSafeInteger(value.number) || value.number < 1) fail('invalid PR number');
+  if (typeof value.repo !== 'string' || !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(value.repo)) {
+    fail('invalid repository');
+  }
+  if (typeof value.base !== 'string' || !/^[A-Za-z0-9_.-]+$/.test(value.base)) {
+    fail('invalid base branch');
+  }
+  if (!['k3s', 'hac', 'pac'].includes(value.profile)) fail('invalid repository profile');
   if (!/^[0-9a-f]{40}$/.test(value.head_sha)) fail('invalid head SHA');
   if (!['merge-now', 'read-first', 'hold'].includes(value.floor)) fail('invalid risk floor');
   for (const key of ['title', 'url', 'created_at']) {
@@ -39,13 +46,19 @@ if (mode === 'prepare') {
   const pr = readJson(prPath);
   const files = readJson(filesPath);
   assertMetadata(metadata);
-  if (pr.number !== metadata.number || pr.head?.sha !== metadata.head_sha) {
-    fail('live PR number/head changed after collection; refusing to triage');
+  if (
+    pr.number !== metadata.number
+    || pr.head?.sha !== metadata.head_sha
+    || pr.base?.ref !== metadata.base
+    || pr.base?.repo?.full_name !== metadata.repo
+  ) {
+    fail('live PR repository/base/number/head changed after collection; refusing to triage');
   }
   if (!Array.isArray(files)) fail('files response is not an array');
   const body = typeof pr.body === 'string' ? pr.body : '';
+  const { service_account: _serviceAccount, ...inputMetadata } = metadata;
   const input = {
-    ...metadata,
+    ...inputMetadata,
     labels: Array.isArray(pr.labels) ? pr.labels.map((label) => label.name) : [],
     body: body.slice(0, 12000),
     body_truncated: body.length > 12000,

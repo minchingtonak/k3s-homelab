@@ -1,0 +1,25 @@
+{
+  "repositories": [
+    {
+      "repo": "minchingtonak/k3s-homelab",
+      "base": "main",
+      "profile": "k3s",
+      "service_account": "renovate-triage",
+      "prompt": "docs/renovate-triage-k3s.md"
+    },
+    {
+      "repo": "minchingtonak/HaC",
+      "base": "main",
+      "profile": "hac",
+      "service_account": "renovate-triage-repo-only",
+      "prompt": "docs/renovate-triage-hac.md"
+    },
+    {
+      "repo": "minchingtonak/PaC",
+      "base": "main",
+      "profile": "pac",
+      "service_account": "renovate-triage-repo-only",
+      "prompt": "docs/renovate-triage-pac.md"
+    }
+  ]
+}

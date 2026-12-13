@@ -23,7 +23,15 @@ source /dagu/dags/scripts/env.sh
 : "${SECRET_PUSHOVER_RENOVATE_TRIAGE_TOKEN:?missing Pushover app token}"
 : "${SECRET_PUSHOVER_USER_TOKEN:?missing Pushover user token}"
 
-if [[ -n "$ARTIFACTS" && -f "$ARTIFACTS/summary.md" ]]; then
+if [[ -f "$ARTIFACTS/published.json" ]]; then
+  message="$(jq -r '
+    . as $report |
+    "Open: \(.total) | Cached: \(.cached) | Classified: \(.published | length) | Deferred: \(.deferred) | Errors: \(.errors | length)",
+    (($report.repositories // [])[] | . as $repo |
+      "\($repo.repo): open \($repo.open_renovate_prs), classified \([$report.published[] | select(.repo == $repo.repo)] | length), cached \($repo.cached), deferred \($repo.deferred), errors \([$report.errors[] | select(.repo == $repo.repo)] | length)"
+    )
+  ' "$ARTIFACTS/published.json")"
+elif [[ -n "$ARTIFACTS" && -f "$ARTIFACTS/summary.md" ]]; then
   message="$(cat "$ARTIFACTS/summary.md")"
 else
   message="Dagu DAG ${DAG_NAME:-renovate-triage}, run ${DAG_RUN_ID:-unknown}: ${STATUS}. See the run log."
