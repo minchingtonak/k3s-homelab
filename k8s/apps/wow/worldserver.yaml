@@ -83,7 +83,7 @@ spec:
               until mysqladmin ping -h wow-database.wow.svc.cluster.local -uroot -p"$MYSQL_ROOT_PASSWORD" --silent; do
               echo waiting for mysql; sleep 5; done
         - name: db-import
-          image: forgejo.item.fyi/akmin/ac-wotlk-db-import:20261031@sha256:11e30c08530671238931822b174e8add6f001e2ab7e645b015f7b659e9eb955c
+          image: forgejo.item.fyi/akmin/ac-wotlk-db-import:20261213-004319@sha256:1645184f25b5722d69823c8ac1cfcad844f4d0f02fc713dbbe2f8b302495d992
           env:
             - name: MYSQL_ROOT_PASSWORD
               valueFrom:
@@ -222,7 +222,7 @@ spec:
               $DB -N -B -e "SHOW GRANTS FOR 'wow_exporter'@'%'"
       containers:
         - name: worldserver
-          image: forgejo.item.fyi/akmin/ac-wotlk-worldserver:20261031@sha256:219b6fcaa0a0023c48e9ba2460435f24155bfa107296a5348db64a1b98f88c94
+          image: forgejo.item.fyi/akmin/ac-wotlk-worldserver:20261213-004319@sha256:35b8793d6ee64eefc7645023fe0ad6f630c456cc26c763ae8c5274eea11a99f4
           # AC's console appender writes with vfprintf and never fflushes
           # (AppenderConsole::_write -> utf8printf -> Util.cpp). Under
           # containerd stdout is a pipe, so glibc block-buffers it at 4KiB
