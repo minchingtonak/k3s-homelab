@@ -1,14 +1,19 @@
 #!/usr/bin/env bash
 #
-# Build the AzerothCore worldserver and db-import images with server-side
-# modules compiled in, and optionally push them to the Forgejo registry.
+# Builds the AzerothCore worldserver and db-import images with server-side
+# modules compiled in, and pushes them to the Forgejo container registry.
 #
-# Run on the workstation or the Forgejo runner, not a cluster node: a full
-# AzerothCore compile wants ~16 cores and several GB of RAM.
+# Run it from the workstation, not a cluster node: a full AzerothCore compile
+# wants ~16 cores and several GB of RAM, and the minicluster nodes have 15Gi
+# each with the realm already living on one of them.
 #
-# Both targets are built from the same locked source SHAs before either is
-# pushed. The deployment PR is opened only after both pushes and digest checks
-# succeed, so Flux can never receive half of a source-compatible pair.
+# The two images are built from a single Dockerfile and therefore a single
+# source tree. That is deliberate — see the header of docker/azerothcore/Dockerfile
+# for why db-import cannot stay on the upstream image once a module ships SQL.
+#
+# Both are built before either is pushed. A half-published pair is the one
+# outcome worth avoiding here: Flux would happily reconcile a worldserver whose
+# db-import never applied the matching schema.
 
 set -euo pipefail
 
@@ -17,40 +22,28 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 REGISTRY="${WOW_IMAGE_REGISTRY:-forgejo.item.fyi}"
 OWNER="${WOW_IMAGE_OWNER:-akmin}"
 
-# Dated rather than semantic: AzerothCore cuts no releases. Seconds avoid the
-# same-day tag collisions possible with the previous date-only format.
-TAG="${WOW_IMAGE_TAG:-$(date -u +%Y%m%d-%H%M%S)}"
+# Dated rather than semantic: AzerothCore cuts no releases, so there is no
+# upstream version to inherit. The manifests pin by digest anyway, which is what
+# actually makes a deploy reproducible — this tag is for humans reading the
+# registry listing.
+TAG="${WOW_IMAGE_TAG:-$(date -u +%Y%m%d)}"
+
+# Set to 0 to build and keep the images local, e.g. to test a Dockerfile change
+# without publishing it.
 PUSH="${WOW_IMAGE_PUSH:-1}"
 
-SOURCE_LOCK="docker/azerothcore/sources.lock"
-# shellcheck source=docker/azerothcore/sources.lock
-source "$SOURCE_LOCK"
-
-AC_REF="${WOW_AC_REF:-${AC_REF:?sources.lock missing AC_REF}}"
-MOD_TRANSMOG_REF="${WOW_MOD_TRANSMOG_REF:-${MOD_TRANSMOG_REF:?sources.lock missing MOD_TRANSMOG_REF}}"
-MOD_AUTOBALANCE_REF="${WOW_MOD_AUTOBALANCE_REF:-${MOD_AUTOBALANCE_REF:?sources.lock missing MOD_AUTOBALANCE_REF}}"
-MOD_AOE_LOOT_REF="${WOW_MOD_AOE_LOOT_REF:-${MOD_AOE_LOOT_REF:?sources.lock missing MOD_AOE_LOOT_REF}}"
-MOD_AH_BOT_REF="${WOW_MOD_AH_BOT_REF:-${MOD_AH_BOT_REF:?sources.lock missing MOD_AH_BOT_REF}}"
-MOD_SOLO_LFG_REF="${WOW_MOD_SOLO_LFG_REF:-${MOD_SOLO_LFG_REF:?sources.lock missing MOD_SOLO_LFG_REF}}"
-
-ref_names=(
-  AC_REF
-  MOD_TRANSMOG_REF
-  MOD_AUTOBALANCE_REF
-  MOD_AOE_LOOT_REF
-  MOD_AH_BOT_REF
-  MOD_SOLO_LFG_REF
-)
-for ref_name in "${ref_names[@]}"; do
-  [[ "${!ref_name}" =~ ^[0-9a-f]{40}$ ]] || {
-    printf '%s must be a full lowercase commit SHA, got: %s\n' "$ref_name" "${!ref_name}" >&2
-    exit 1
-  }
-done
+# Source refs. Defaults track master; pass commit SHAs for a reproducible build.
+AC_REF="${WOW_AC_REF:-master}"
+MOD_TRANSMOG_REF="${WOW_MOD_TRANSMOG_REF:-master}"
+MOD_AUTOBALANCE_REF="${WOW_MOD_AUTOBALANCE_REF:-master}"
+MOD_AOE_LOOT_REF="${WOW_MOD_AOE_LOOT_REF:-master}"
+MOD_AH_BOT_REF="${WOW_MOD_AH_BOT_REF:-master}"
+MOD_SOLO_LFG_REF="${WOW_MOD_SOLO_LFG_REF:-master}"
 
 DOCKERFILE="docker/azerothcore/Dockerfile"
-# The Dockerfile clones its own sources, so the context only carries build
-# metadata. Do not use the repository root: it could include decrypted secrets.
+# The Dockerfile clones its own sources, so the context only has to carry the
+# Dockerfile itself. Pointing it at the repo root would ship the whole tree —
+# including decrypted secrets, if any happen to be sitting in the worktree.
 CONTEXT="docker/azerothcore"
 
 # stage:image-name
@@ -68,12 +61,6 @@ echo "           mod-aoe-loot@${MOD_AOE_LOOT_REF}"
 echo "           mod-ah-bot@${MOD_AH_BOT_REF}"
 echo "           mod-solo-lfg@${MOD_SOLO_LFG_REF}"
 echo
-
-if [[ "$PUSH" == "1" && -n "${REGISTRY_TOKEN:-}" ]]; then
-  : "${REGISTRY_USER:?registry username required with a token}"
-  printf '%s' "$REGISTRY_TOKEN" | docker login "$REGISTRY" \
-    --username "$REGISTRY_USER" --password-stdin
-fi
 
 for entry in "${TARGETS[@]}"; do
   target="${entry%%:*}"
@@ -96,38 +83,29 @@ for entry in "${TARGETS[@]}"; do
 done
 
 if [[ "$PUSH" != "1" ]]; then
-  echo "WOW_IMAGE_PUSH=${PUSH}, skipping push. Built locally:"
+  echo "WOW_IMAGE_PUSH=${PUSH}, skipping push. Built:"
   for entry in "${TARGETS[@]}"; do
     echo "  ${REGISTRY}/${OWNER}/${entry#*:}:${TAG}"
   done
   exit 0
 fi
 
-declare -A image_refs=()
 for entry in "${TARGETS[@]}"; do
   name="${entry#*:}"
-  repo="${REGISTRY}/${OWNER}/${name}"
-  ref="${repo}:${TAG}"
+  ref="${REGISTRY}/${OWNER}/${name}:${TAG}"
 
   echo "==> pushing ${ref}"
+  # Not caught and retried on purpose: the usual failure is an expired login,
+  # and `docker login ${REGISTRY}` is something a human has to do.
   docker push "$ref"
-
-  repo_digest="$(docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' \
-    "$ref" | awk -v repo="$repo" 'index($1, repo "@") == 1 { print $1; exit }')"
-  digest="${repo_digest#*@}"
-  [[ -n "$repo_digest" && "${repo_digest%%@*}" == "$repo" && "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || {
-    printf 'could not validate registry digest for %s\n' "$ref" >&2
-    exit 1
-  }
-  image_refs["$name"]="${ref}@${digest}"
   echo
 done
 
-worldserver_ref="${image_refs[ac-wotlk-worldserver]}"
-db_import_ref="${image_refs[ac-wotlk-db-import]}"
-if [[ -n "${GITHUB_ENV:-}" ]]; then
-  printf 'WOW_WORLDSERVER_IMAGE_REF=%s\n' "$worldserver_ref" >>"$GITHUB_ENV"
-  printf 'WOW_DB_IMPORT_IMAGE_REF=%s\n' "$db_import_ref" >>"$GITHUB_ENV"
-fi
-
-printf 'Built and pushed:\n  %s\n  %s\n' "$worldserver_ref" "$db_import_ref"
+echo "Pin these in k8s/apps/wow/worldserver.yaml:"
+for entry in "${TARGETS[@]}"; do
+  name="${entry#*:}"
+  repo="${REGISTRY}/${OWNER}/${name}"
+  digest="$(docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' \
+    "${repo}:${TAG}" | grep "^${repo}@" | head -n1)"
+  echo "  ${repo}:${TAG}@${digest#*@}"
+done
