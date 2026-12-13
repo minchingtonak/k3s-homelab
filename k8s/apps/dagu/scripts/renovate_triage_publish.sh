@@ -8,6 +8,9 @@ ARTIFACTS="${DAG_RUN_ARTIFACTS_DIR:-${WORK}/artifacts}"
 ITEMS_FILE="${WORK}/triage-items.json"
 RESULTS_FILE="${RESULTS_FILE:-}"
 RESULTS_JSON="${RESULTS_JSON:-}"
+if [[ -z "$RESULTS_FILE" && -n "${DAG_RUN_STEP_STDOUT_FILE:-}" ]]; then
+  RESULTS_FILE="$(find "$(dirname "$DAG_RUN_STEP_STDOUT_FILE")" -maxdepth 1 -name 'fanout.*.out' -print -quit)"
+fi
 [[ -n "$RESULTS_JSON" ]] || RESULTS_JSON='{}'
 DRY_RUN="${DRY_RUN:-false}"
 TOTAL="${TOTAL:-0}"

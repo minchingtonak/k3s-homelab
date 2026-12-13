@@ -73,7 +73,6 @@ steps:
     depends: fanout
     run: bash /dagu/dags/scripts/renovate_triage_publish.sh
     env:
-      - RESULTS_FILE: ${fanout.stdout}
       - TOTAL: ${steps.collect.outputs.total}
       - CACHED: ${steps.collect.outputs.cached}
       - DEFERRED: ${steps.collect.outputs.deferred}
