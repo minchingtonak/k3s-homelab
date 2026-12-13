@@ -27,9 +27,10 @@
 
 ARG UBUNTU_VERSION=24.04@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852
 
-# Source refs. Defaults track master because AzerothCore cuts no releases; pass
-# explicit commit SHAs to make a build reproducible:
-#   docker build --build-arg AC_REF=<sha> --build-arg MOD_TRANSMOG_REF=<sha> ...
+# Source refs. scripts/build-azerothcore-images.sh passes the full commit SHAs
+# from sources.lock so both targets use the same reproducible source set. The
+# master defaults are only for direct Dockerfile experiments; use the build
+# script or explicit SHAs for a reproducible build.
 ARG AC_REPO=https://github.com/azerothcore/azerothcore-wotlk.git
 ARG AC_REF=master
 ARG MOD_TRANSMOG_REPO=https://github.com/azerothcore/mod-transmog.git

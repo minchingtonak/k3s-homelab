@@ -1,6 +1,62 @@
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
   customManagers: [
+    // Track the upstream branch heads used by the paired AzerothCore image build.
+    // Merging a source update triggers Forgejo to build and propose the image update.
+    {
+      customType: "regex",
+      managerFilePatterns: ["/docker/azerothcore/sources\\.lock$/"],
+      matchStrings: ["AC_REF=(?<currentDigest>[0-9a-f]{40})"],
+      currentValueTemplate: "master",
+      depNameTemplate: "azerothcore/azerothcore-wotlk",
+      packageNameTemplate: "https://github.com/azerothcore/azerothcore-wotlk",
+      datasourceTemplate: "git-refs",
+    },
+    {
+      customType: "regex",
+      managerFilePatterns: ["/docker/azerothcore/sources\\.lock$/"],
+      matchStrings: ["MOD_TRANSMOG_REF=(?<currentDigest>[0-9a-f]{40})"],
+      currentValueTemplate: "master",
+      depNameTemplate: "azerothcore/mod-transmog",
+      packageNameTemplate: "https://github.com/azerothcore/mod-transmog",
+      datasourceTemplate: "git-refs",
+    },
+    {
+      customType: "regex",
+      managerFilePatterns: ["/docker/azerothcore/sources\\.lock$/"],
+      matchStrings: ["MOD_AUTOBALANCE_REF=(?<currentDigest>[0-9a-f]{40})"],
+      currentValueTemplate: "master",
+      depNameTemplate: "azerothcore/mod-autobalance",
+      packageNameTemplate: "https://github.com/azerothcore/mod-autobalance",
+      datasourceTemplate: "git-refs",
+    },
+    {
+      customType: "regex",
+      managerFilePatterns: ["/docker/azerothcore/sources\\.lock$/"],
+      matchStrings: ["MOD_AOE_LOOT_REF=(?<currentDigest>[0-9a-f]{40})"],
+      currentValueTemplate: "master",
+      depNameTemplate: "azerothcore/mod-aoe-loot",
+      packageNameTemplate: "https://github.com/azerothcore/mod-aoe-loot",
+      datasourceTemplate: "git-refs",
+    },
+    {
+      customType: "regex",
+      managerFilePatterns: ["/docker/azerothcore/sources\\.lock$/"],
+      matchStrings: ["MOD_AH_BOT_REF=(?<currentDigest>[0-9a-f]{40})"],
+      currentValueTemplate: "master",
+      depNameTemplate: "azerothcore/mod-ah-bot",
+      packageNameTemplate: "https://github.com/azerothcore/mod-ah-bot",
+      datasourceTemplate: "git-refs",
+    },
+    {
+      customType: "regex",
+      managerFilePatterns: ["/docker/azerothcore/sources\\.lock$/"],
+      matchStrings: ["MOD_SOLO_LFG_REF=(?<currentDigest>[0-9a-f]{40})"],
+      currentValueTemplate: "master",
+      depNameTemplate: "azerothcore/mod-solo-lfg",
+      packageNameTemplate: "https://github.com/azerothcore/mod-solo-lfg",
+      datasourceTemplate: "git-refs",
+    },
     // track flux distribution version pinned in FluxInstance CRD
     {
       customType: "regex",

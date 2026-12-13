@@ -4,8 +4,8 @@ Runbook for the custom `worldserver` / `db-import` images that carry **mod-trans
 **mod-aoe-loot**, **mod-ah-bot** and **mod-solo-lfg**. The reasoning behind picking them, and the survey of
 everything that was not picked, is in [wow-server-modules.md](wow-server-modules.md).
 
-Adding another module is one entry in the clone loop in `docker/azerothcore/Dockerfile` plus a `--build-arg`
-line in the build script. Nothing else in the pipeline is per-module.
+Adding another module requires wiring it through `docker/azerothcore/Dockerfile`, `sources.lock`, the build
+script, and `.renovate/customManagers.json5` so it is compiled, pinned, and kept up to date.
 
 ## Why there is an image build at all
 
@@ -34,8 +34,12 @@ make wow-image
 ```
 
 That runs `scripts/build-azerothcore-images.sh`, which builds both targets from
-`docker/azerothcore/Dockerfile` and pushes them to `forgejo.item.fyi/akmin/`. It prints the resulting
-`repo:tag@sha256:...` lines to paste into the manifests.
+`docker/azerothcore/Dockerfile` and the full commit SHAs in `docker/azerothcore/sources.lock`.
+
+The normal update path is automated. Renovate tracks the six upstream `master` refs and opens a source-lock PR.
+Merging it triggers `.forgejo/workflows/build-azerothcore.yaml`, which builds and pushes both targets before opening
+one GitHub PR with both immutable image references. Manual builds remain available for testing and recovery; the
+script prints the resulting `repo:tag@sha256:...` lines after both pushes succeed.
 
 A cold build takes about 7 minutes on the 16-core workstation — roughly 4 of that is the compile itself, the
 rest apt and the clone. ccache is kept in a BuildKit cache mount, so a rebuild that only bumps a module ref is
@@ -54,17 +58,18 @@ make wow-image WOW_MOD_TRANSMOG_REF=<sha>             # pin a module to a commit
 ```
 
 The per-module refs are `WOW_MOD_TRANSMOG_REF`, `WOW_MOD_AUTOBALANCE_REF`, `WOW_MOD_AOE_LOOT_REF`,
-`WOW_MOD_AH_BOT_REF` and `WOW_MOD_SOLO_LFG_REF`, all defaulting to `master`.
+`WOW_MOD_AH_BOT_REF` and `WOW_MOD_SOLO_LFG_REF`. All six source refs default to the full SHAs in `sources.lock`;
+manual overrides must also be full SHAs so the two targets cannot accidentally resolve different upstream states.
 
-The Dockerfile clones its own sources rather than taking a checkout as build context, so the context is one
-file and every input is pinned in one place.
+The Dockerfile clones its own sources rather than taking a checkout as build context, so the context contains
+only the Dockerfile and source lockfile rather than the rest of this repository.
 
 ## Deploying
 
-1. Build and push; note the two digests the script prints.
-2. Edit `k8s/apps/wow/worldserver.yaml`: the `db-import` init container and the `worldserver` container. Pin
-   `repo:tag@sha256:...` the same way the upstream images are pinned.
-3. Commit, push, let Flux reconcile. Never `kubectl apply` it.
+1. Verify a current database backup. db-import can apply forward-only schema changes during the rollout.
+2. Merge the generated image PR, or for a manual recovery build edit both custom image references in
+   `k8s/apps/wow/worldserver.yaml`: the `db-import` init container and `worldserver` container.
+3. Commit and push any manual edit, then let Flux reconcile. Never `kubectl apply` it.
 
 The pod does a `Recreate` rollout. db-import applies the module SQL on the way up; first boot after the swap
 takes longer than usual because of it.
