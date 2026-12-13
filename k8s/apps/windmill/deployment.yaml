@@ -121,7 +121,7 @@ spec:
       containers:
         - name: windmill-server
           # https://github.com/windmill-labs/windmill/releases/tag/v1.682.0
-          image: ghcr.io/windmill-labs/windmill:1.899.0@sha256:a3877997739da0413f3ca64170a36b0adef9a7ed0b334601ef2768cec45bfd38
+          image: ghcr.io/windmill-labs/windmill:1.908.1@sha256:d0f8d6dfaae5c8bddbc693c6b71823dd590d5be10d921bc287539c04e0c3807c
           env:
             - name: MODE
               value: server
@@ -187,7 +187,7 @@ spec:
     spec:
       containers:
         - name: windmill-worker
-          image: ghcr.io/windmill-labs/windmill:1.899.0@sha256:a3877997739da0413f3ca64170a36b0adef9a7ed0b334601ef2768cec45bfd38
+          image: ghcr.io/windmill-labs/windmill:1.908.1@sha256:d0f8d6dfaae5c8bddbc693c6b71823dd590d5be10d921bc287539c04e0c3807c
           env:
             - name: MODE
               value: worker
@@ -234,7 +234,7 @@ spec:
     spec:
       containers:
         - name: windmill-worker-native
-          image: ghcr.io/windmill-labs/windmill:1.899.0@sha256:a3877997739da0413f3ca64170a36b0adef9a7ed0b334601ef2768cec45bfd38
+          image: ghcr.io/windmill-labs/windmill:1.908.1@sha256:d0f8d6dfaae5c8bddbc693c6b71823dd590d5be10d921bc287539c04e0c3807c
           env:
             - name: MODE
               value: worker
@@ -279,7 +279,7 @@ spec:
     spec:
       containers:
         - name: windmill-worker-reports
-          image: ghcr.io/windmill-labs/windmill-full:1.899.0@sha256:d2b6ed2ac838bf0576e5f87e7eaf6057008f64b1bd21f1c54e42382214c3c8dd
+          image: ghcr.io/windmill-labs/windmill-full:1.908.1@sha256:d743017c68d6dc22c7c4d4078d37d5fe8846064263796c428dc917fc565c0e5b
           env:
             - name: MODE
               value: worker
