@@ -9,7 +9,7 @@ ITEMS_FILE="${WORK}/triage-items.json"
 RESULTS_FILE="${RESULTS_FILE:-}"
 RESULTS_JSON="${RESULTS_JSON:-}"
 if [[ -z "$RESULTS_FILE" && -n "${DAG_RUN_STEP_STDOUT_FILE:-}" ]]; then
-  RESULTS_FILE="$(find "$(dirname "$DAG_RUN_STEP_STDOUT_FILE")" -maxdepth 1 -name 'fanout.*.out' -print -quit)"
+  RESULTS_FILE="$(find "$(dirname "$DAG_RUN_STEP_STDOUT_FILE")" -maxdepth 1 -name 'fanout.*.out' -size +0c -print -quit)"
 fi
 [[ -n "$RESULTS_JSON" ]] || RESULTS_JSON='{}'
 DRY_RUN="${DRY_RUN:-false}"
@@ -26,7 +26,7 @@ fail() {
 [[ -n "${GH_TOKEN:-}" && "$GH_TOKEN" != FIXME* ]] || fail 'GH_TOKEN is missing or still a placeholder'
 [[ -f "$ITEMS_FILE" ]] || fail "missing collector output ${ITEMS_FILE}"
 jq -e 'type == "array"' "$ITEMS_FILE" >/dev/null || fail 'collector items were not an array'
-if [[ -n "$RESULTS_FILE" ]]; then
+if [[ -n "$RESULTS_FILE" && -s "$RESULTS_FILE" ]]; then
   cp "$RESULTS_FILE" "$WORK/results.json"
 else
   [[ -n "$RESULTS_JSON" ]] || RESULTS_JSON='{}'
