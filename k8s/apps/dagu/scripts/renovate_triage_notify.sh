@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Send the run summary through the existing Dagu Pushover credential pair.
+# Send the run summary through the dedicated Renovate triage Pushover application.
 set -euo pipefail
 
 STATUS="${1:-unknown}"
@@ -20,7 +20,7 @@ if [[ -z "$ARTIFACTS" || ! -f /dagu/dags/scripts/env.sh ]]; then
 fi
 
 source /dagu/dags/scripts/env.sh
-: "${SECRET_PUSHOVER_BACKUP_JOB_TOKEN:?missing Pushover app token}"
+: "${SECRET_PUSHOVER_RENOVATE_TRIAGE_TOKEN:?missing Pushover app token}"
 : "${SECRET_PUSHOVER_USER_TOKEN:?missing Pushover user token}"
 
 if [[ -n "$ARTIFACTS" && -f "$ARTIFACTS/summary.md" ]]; then
@@ -31,7 +31,7 @@ fi
 # Pushover's message limit is 1024 characters.
 message="${message:0:1000}"
 payload="$(jq -n \
-  --arg token "$SECRET_PUSHOVER_BACKUP_JOB_TOKEN" \
+  --arg token "$SECRET_PUSHOVER_RENOVATE_TRIAGE_TOKEN" \
   --arg user "$SECRET_PUSHOVER_USER_TOKEN" \
   --arg title "Renovate triage: ${STATUS}" \
   --arg message "$message" \
