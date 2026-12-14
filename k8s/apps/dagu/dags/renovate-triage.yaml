@@ -150,7 +150,7 @@ steps:
     action: kubernetes.run
     with:
       service_account: ${params.service_account}
-      image: forgejo.item.fyi/akmin/renovate-triage-agent:20261212-192657@sha256:a198a7f9fdffe8d90b1fb926cf23bf8692681c6b80bb6b1a12c3656962365f87
+      image: forgejo.item.fyi/akmin/renovate-triage-agent:20261214-093809@sha256:83b5ff59d91bcd644fbd4b4c7673597dae09c33ed14033cee47748de46043965
       env:
         - name: PR_JSON
           value: ${params}
