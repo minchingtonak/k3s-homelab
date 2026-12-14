@@ -20,6 +20,8 @@ K3S_CACHED_SHA=1111111111111111111111111111111111111111
 K3S_QUEUED_SHA=5555555555555555555555555555555555555555
 HAC_SHA=2222222222222222222222222222222222222222
 HAC_MAJOR_SHA=4444444444444444444444444444444444444444
+HAC_DOCOCD_SHA=6666666666666666666666666666666666666666
+HAC_DOZZLE_SHA=7777777777777777777777777777777777777777
 PAC_SHA=3333333333333333333333333333333333333333
 
 cat >"$MOCK_BIN/curl" <<'EOF'
@@ -80,9 +82,11 @@ jq -n \
     {number: 990, title: "cached k3s PR", html_url: "https://example.test/k3s/990", created_at: "2026-01-01T00:00:00Z", draft: false, user: {login: "renovate[bot]"}, labels: [], head: {sha: $cached_sha}},
     {number: 991, title: "queued k3s PR", html_url: "https://example.test/k3s/991", created_at: "2026-01-02T00:00:00Z", draft: false, user: {login: "renovate[bot]"}, labels: [], head: {sha: $queued_sha}}
   ]' >"$FIXTURES/open-minchingtonak-k3s-homelab.json"
-jq -n --arg sha "$HAC_SHA" --arg major_sha "$HAC_MAJOR_SHA" '[
+jq -n --arg sha "$HAC_SHA" --arg major_sha "$HAC_MAJOR_SHA" --arg dococd_sha "$HAC_DOCOCD_SHA" --arg dozzle_sha "$HAC_DOZZLE_SHA" '[
   {number: 990, title: "same-numbered HaC PR", html_url: "https://example.test/hac/990", created_at: "2026-01-03T00:00:00Z", draft: false, user: {login: "renovate[bot]"}, labels: [], head: {sha: $sha}},
-  {number: 816, title: "major HaC PR", html_url: "https://example.test/hac/816", created_at: "2026-01-04T00:00:00Z", draft: false, user: {login: "renovate[bot]"}, labels: [{name: "type/major"}], head: {sha: $major_sha}}
+  {number: 816, title: "major HaC PR", html_url: "https://example.test/hac/816", created_at: "2026-01-04T00:00:00Z", draft: false, user: {login: "renovate[bot]"}, labels: [{name: "type/major"}], head: {sha: $major_sha}},
+  {number: 104, title: "HaC doco-cd PR", html_url: "https://example.test/hac/104", created_at: "2026-01-06T00:00:00Z", draft: false, user: {login: "renovate[bot]"}, labels: [], head: {sha: $dococd_sha}},
+  {number: 798, title: "HaC routine stack PR", html_url: "https://example.test/hac/798", created_at: "2026-01-07T00:00:00Z", draft: false, user: {login: "renovate[bot]"}, labels: [], head: {sha: $dozzle_sha}}
 ]' >"$FIXTURES/open-minchingtonak-HaC.json"
 jq -n --arg sha "$PAC_SHA" '[
   {number: 109, title: "PaC ingress PR", html_url: "https://example.test/pac/109", created_at: "2026-01-05T00:00:00Z", draft: false, user: {login: "renovate[bot]"}, labels: [], head: {sha: $sha}}
@@ -92,12 +96,14 @@ printf '[{"filename":"k8s/apps/wallos/deployment.yaml"}]\n' >"$FIXTURES/files-mi
 printf '[{"filename":"k8s/apps/wallos/deployment.yaml"}]\n' >"$FIXTURES/files-minchingtonak-k3s-homelab-991.json"
 printf '[{"filename":"hosts/stacks/dozzle/compose.hbs.yaml"}]\n' >"$FIXTURES/files-minchingtonak-HaC-990.json"
 printf '[{"filename":"hosts/stacks/pocket-id/compose.hbs.yaml"}]\n' >"$FIXTURES/files-minchingtonak-HaC-816.json"
+printf '[{"filename":"stacks/doco-cd/compose.yaml"}]\n' >"$FIXTURES/files-minchingtonak-HaC-104.json"
+printf '[{"filename":"stacks/dozzle/compose.yaml"}]\n' >"$FIXTURES/files-minchingtonak-HaC-798.json"
 printf '[{"filename":"stacks/pangolin/compose.yaml"}]\n' >"$FIXTURES/files-minchingtonak-PaC-109.json"
 
 marker="$(jq -cn --arg sha "$K3S_CACHED_SHA" '{schema_version: 1, pr: 990, head_sha: $sha, verdict: "read-first"}' | base64 -w0)"
 jq -n --arg marker "$marker" '[{user: {login: "triage-publisher"}, body: ("<!-- renovate-triage:" + $marker + " -->\ncached")}]' \
   >"$FIXTURES/comments-minchingtonak-k3s-homelab-990.json"
-for key in minchingtonak-k3s-homelab-991 minchingtonak-HaC-990 minchingtonak-HaC-816 minchingtonak-PaC-109; do
+for key in minchingtonak-k3s-homelab-991 minchingtonak-HaC-990 minchingtonak-HaC-816 minchingtonak-HaC-104 minchingtonak-HaC-798 minchingtonak-PaC-109; do
   printf '[]\n' >"$FIXTURES/comments-${key}.json"
 done
 
@@ -107,7 +113,7 @@ PATH="$MOCK_BIN:$PATH" GH_TOKEN=test-token \
   FORCE=false MAX_PRS=40 TARGET_PR=0 \
   bash "$ROOT/k8s/apps/dagu/scripts/renovate_triage_collect.sh" >"$TMP/collector.out"
 
-jq -e 'length == 4' "$WORK/triage-items.json" >/dev/null
+jq -e 'length == 6' "$WORK/triage-items.json" >/dev/null
 jq -e '[.[] | select(.number == 990)] | length == 1 and .[0].repo == "minchingtonak/HaC"' \
   "$WORK/triage-items.json" >/dev/null
 jq -e '.[] | select(.repo == "minchingtonak/k3s-homelab" and .number == 991) | .floor == "merge-now"' \
@@ -116,12 +122,16 @@ jq -e '.[] | select(.repo == "minchingtonak/HaC" and .number == 990) | .floor ==
   "$WORK/triage-items.json" >/dev/null
 jq -e '.[] | select(.repo == "minchingtonak/HaC" and .number == 816) | .floor == "read-first"' \
   "$WORK/triage-items.json" >/dev/null
+jq -e '.[] | select(.repo == "minchingtonak/HaC" and .number == 104) | .floor == "read-first"' \
+  "$WORK/triage-items.json" >/dev/null
+jq -e '.[] | select(.repo == "minchingtonak/HaC" and .number == 798) | .floor == "merge-now"' \
+  "$WORK/triage-items.json" >/dev/null
 jq -e '.[] | select(.repo == "minchingtonak/PaC" and .number == 109) | .floor == "read-first" and .service_account == "renovate-triage-repo-only"' \
   "$WORK/triage-items.json" >/dev/null
 jq -e '
-  .open_renovate_prs == 5 and (.cached | length) == 1 and (.queued | length) == 4 and
+  .open_renovate_prs == 7 and (.cached | length) == 1 and (.queued | length) == 6 and
   (.repositories[] | select(.repo == "minchingtonak/k3s-homelab") | .open_renovate_prs == 2 and .cached == 1 and .queued == 1) and
-  (.repositories[] | select(.repo == "minchingtonak/HaC") | .open_renovate_prs == 2 and .cached == 0 and .queued == 2) and
+  (.repositories[] | select(.repo == "minchingtonak/HaC") | .open_renovate_prs == 4 and .cached == 0 and .queued == 4) and
   (.repositories[] | select(.repo == "minchingtonak/PaC") | .open_renovate_prs == 1 and .cached == 0 and .queued == 1)
 ' "$ARTIFACTS/collection.json" >/dev/null
 
@@ -168,7 +178,7 @@ PATH="$MOCK_BIN:$PATH" GH_TOKEN=test-token \
   DAG_RUN_WORK_DIR="$WORK" DAG_RUN_ARTIFACTS_DIR="$ARTIFACTS" RESULTS_FILE="$TMP/fanout-results.json" \
   DRY_RUN=false bash "$ROOT/k8s/apps/dagu/scripts/renovate_triage_publish.sh" >"$TMP/publisher.out"
 
-jq -e '(.published | length) == 4 and (.errors | length) == 0 and .total == 5 and .cached == 1' \
+jq -e '(.published | length) == 6 and (.errors | length) == 0 and .total == 7 and .cached == 1' \
   "$ARTIFACTS/published.json" >/dev/null
 jq -e '.published[] | select(.repo == "minchingtonak/HaC" and .pr == 990) | .verdict == "merge-now"' \
   "$ARTIFACTS/published.json" >/dev/null

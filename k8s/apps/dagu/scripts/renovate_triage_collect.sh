@@ -105,9 +105,14 @@ while IFS= read -r repository; do
         elif $profile == "hac" and any($files[];
           . == "Pulumi.yaml" or . == "Pulumi.homelab.yaml" or . == "index.ts" or
           . == "package.json" or . == "pnpm-lock.yaml" or . == "pnpm-workspace.yaml" or
-          . == "tsconfig.json" or . == "renovate.json5" or
+          . == "tsconfig.json" or . == "renovate.json5" or . == ".doco-cd.yml" or
+          startswith("pulumi/") or startswith("scripts/") or
           startswith("src/") or startswith("libs/") or startswith("provisioners/") or
-          startswith("sdks/") or startswith("hosts/lxc/") or startswith("hosts/pve/") or
+          startswith("sdks/") or startswith("hosts/admin/") or startswith("hosts/backup/") or
+          startswith("hosts/ci/") or startswith("hosts/lxc/") or startswith("hosts/pve/") or
+          startswith("stacks/doco-cd/") or startswith("stacks/traefik/") or
+          startswith("stacks/pocket-id/") or startswith("stacks/syncthing/") or
+          startswith("stacks/forgejo-runner/") or
           startswith("hosts/stacks/traefik/") or startswith("hosts/stacks/pocket-id/") or
           startswith("hosts/stacks/syncthing/") or startswith("hosts/stacks/forgejo-runner/") or
           startswith("hosts/stacks/hermes/") or startswith(".github/workflows/")) then "read-first"
@@ -127,6 +132,7 @@ while IFS= read -r repository; do
           . == "dprint.json" or . == "scripts/lint-k8s.py" or
           . == "AGENTS.md" or . == "CLAUDE.md" or . == "README.md") then "merge-now"
         elif $profile == "hac" and ($files | length) > 0 and all($files[];
+          (startswith("stacks/") and endswith("compose.yaml")) or
           (startswith("hosts/stacks/") and endswith("compose.hbs.yaml")) or
           startswith("docs/") or startswith(".husky/") or
           . == "README.md" or . == ".prettierignore" or . == "eslint.config.mjs") then "merge-now"
