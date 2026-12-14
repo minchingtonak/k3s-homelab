@@ -235,4 +235,4 @@ fi
 mkdir -p "$(dirname "${PENDING_FILE}")"
 jq '.state' "${WORK}/result.json" >"${WORK}/next-state.json"
 mv "${WORK}/next-state.json" "${PENDING_FILE}"
-printf '\n[state staged to %s — run scripts/renovate-digest.sh --commit after the report is delivered]\n' "${PENDING_FILE}"
+printf '\n[state staged to %s — run scripts/renovate/renovate-digest.sh --commit after the report is delivered]\n' "${PENDING_FILE}"

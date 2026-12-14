@@ -33,7 +33,7 @@ docker login forgejo.item.fyi     # once, or whenever the token expires
 make wow-image
 ```
 
-That runs `scripts/build-azerothcore-images.sh`, which builds both targets from
+That runs `scripts/images/build-azerothcore-images.sh`, which builds both targets from
 `docker/azerothcore/Dockerfile` and the full commit SHAs in `docker/azerothcore/sources.lock`.
 
 The normal update path is automated. Renovate tracks the six upstream `master` refs and opens a source-lock PR.
@@ -121,7 +121,7 @@ What survives, and what does not:
 - **The realmlist row heals itself.** db-import recreates it and the `realmlist` init container patches
   in `wow.minch.zone` (as both `address` and `localAddress`, with a `/32` mask so every client takes
   the tunnel) and the realm name, on every boot.
-- **Accounts do not survive.** Recreate them afterwards (`scripts/wow-accounts.py`).
+- **Accounts do not survive.** Recreate them afterwards (`scripts/wow/wow-accounts.py`).
 
 ## Verifying
 

@@ -12,7 +12,7 @@
 
 set -euo pipefail
 
-cd "$(dirname "${BASH_SOURCE[0]}")/.."
+cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 
 REGISTRY="${WOW_IMAGE_REGISTRY:-forgejo.item.fyi}"
 OWNER="${WOW_IMAGE_OWNER:-akmin}"

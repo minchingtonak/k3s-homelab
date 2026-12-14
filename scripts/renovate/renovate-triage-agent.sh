@@ -6,7 +6,7 @@ set -euo pipefail
 WORK=/work
 CONTROL_REPO="${RENOVATE_TRIAGE_CONTROL_REPO:-$WORK/control}"
 REPO_DIR="$WORK/target"
-RUNTIME="$CONTROL_REPO/scripts/renovate-triage-runtime"
+RUNTIME="$CONTROL_REPO/scripts/renovate/renovate-triage-runtime"
 REGISTRY="${RENOVATE_TRIAGE_REGISTRY:-$CONTROL_REPO/k8s/apps/dagu/renovate-triage-repositories.json}"
 PI="/opt/renovate-triage-runtime/node_modules/.bin/pi"
 

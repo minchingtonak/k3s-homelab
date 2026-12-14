@@ -1,6 +1,6 @@
 # Weekly Renovate digest
 
-Procedure for the Hermes agent's `renovate-digest` cron job. `scripts/renovate-digest.sh` prints this file into the
+Procedure for the Hermes agent's `renovate-digest` cron job. `scripts/renovate/renovate-digest.sh` prints this file into the
 agent's prompt at the start of every run, so editing it here changes what the agent does on the next run — no change on
 the agent host is needed, and none should be made there.
 
@@ -96,7 +96,7 @@ The script staged this run's next state to `*.pending`; it is not committed yet.
 report** is to promote it:
 
 ```bash
-bash scripts/renovate-digest.sh --commit
+bash scripts/renovate/renovate-digest.sh --commit
 ```
 
 Commit only when the digest is genuinely done — you have reviewed everything you were given, and the report text is

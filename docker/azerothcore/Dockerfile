@@ -27,7 +27,7 @@
 
 ARG UBUNTU_VERSION=24.04@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852
 
-# Source refs. scripts/build-azerothcore-images.sh passes the full commit SHAs
+# Source refs. scripts/images/build-azerothcore-images.sh passes the full commit SHAs
 # from sources.lock so both targets use the same reproducible source set. The
 # master defaults are only for direct Dockerfile experiments; use the build
 # script or explicit SHAs for a reproducible build.

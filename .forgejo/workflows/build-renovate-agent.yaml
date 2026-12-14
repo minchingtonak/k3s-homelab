@@ -5,10 +5,10 @@ on:
     branches: [main]
     paths:
       - "docker/renovate-triage-agent/**"
-      - "scripts/renovate-triage-runtime/.dockerignore"
-      - "scripts/renovate-triage-runtime/package.json"
-      - "scripts/renovate-triage-runtime/pnpm-lock.yaml"
-      - "scripts/build-renovate-triage-agent-image.sh"
+      - "scripts/renovate/renovate-triage-runtime/.dockerignore"
+      - "scripts/renovate/renovate-triage-runtime/package.json"
+      - "scripts/renovate/renovate-triage-runtime/pnpm-lock.yaml"
+      - "scripts/images/build-renovate-triage-agent-image.sh"
       - "aqua.yaml"
       - ".forgejo/workflows/build-renovate-agent.yaml"
   workflow_dispatch:
@@ -40,13 +40,13 @@ jobs:
           PUSH: "1"
           REGISTRY_USER: ${{ secrets.REGISTRY_USER }}
           REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
-        run: bash scripts/build-renovate-triage-agent-image.sh
+        run: bash scripts/images/build-renovate-triage-agent-image.sh
 
       - name: Open digest update pull request
         env:
           DIGEST_PR_TOKEN: ${{ secrets.DIGEST_PR_TOKEN }}
         run: >-
-          bash scripts/open-image-update-pr.sh
+          bash scripts/images/open-image-update-pr.sh
           "renovate-triage-agent image"
           "renovate-triage-image"
           "k8s/apps/dagu/dags/renovate-triage.yaml"

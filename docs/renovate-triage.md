@@ -45,7 +45,7 @@ Use more research only when it changes the answer:
 - If release notes are missing, use `web_search` and `fetch_content` to find the upstream release or changelog. Do not spend
   the entire budget trying to find notes; report them missing instead.
 - For GitHub REST API requests, use
-  `bash /work/control/scripts/renovate-triage-runtime/github-api.sh <URL>` instead of calling `api.github.com` with `curl`
+  `bash /work/control/scripts/renovate/renovate-triage-runtime/github-api.sh <URL>` instead of calling `api.github.com` with `curl`
   directly. The wrapper authenticates with `GITHUB_READ_TOKEN` and handles rate limits and backoff. Do not print or expose
   that token. For other public endpoints, `curl` remains available.
 - For a renamed, removed, or changed configuration key, check whether the base revision actually sets it with `git grep`.

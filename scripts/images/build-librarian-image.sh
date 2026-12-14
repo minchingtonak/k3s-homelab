@@ -2,7 +2,7 @@
 # Build the Librarian image. LIBRARIAN_IMAGE_PUSH=1 also pushes it and prints its digest.
 set -euo pipefail
 
-cd "$(dirname "${BASH_SOURCE[0]}")/.."
+cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 
 REGISTRY="${LIBRARIAN_IMAGE_REGISTRY:-forgejo.item.fyi}"
 OWNER="${LIBRARIAN_IMAGE_OWNER:-akmin}"

@@ -49,13 +49,13 @@ pattern used during development (ubuntu:24.04 + `aubio-tools` + libKeyFinder
 ## Tool provisioning and the image
 
 Everything ships in one image — `docker/librarian/Dockerfile` (built by
-`scripts/build-librarian-image.sh`, with a dated tag and a digest-pinned manifest).
+`scripts/images/build-librarian-image.sh`, with a dated tag and a digest-pinned manifest).
 `.forgejo/workflows/build-librarian.yaml` builds and pushes a new image after relevant changes reach `main`, then opens a
 GitHub PR that updates `k8s/apps/librarian/cronjob.yaml`. Manual builds remain available for testing and recovery:
 
 ```bash
-LIBRARIAN_IMAGE_PUSH=0 bash scripts/build-librarian-image.sh  # local build
-bash scripts/build-librarian-image.sh                         # build + push
+LIBRARIAN_IMAGE_PUSH=0 bash scripts/images/build-librarian-image.sh  # local build
+bash scripts/images/build-librarian-image.sh                         # build + push
 ```
 
 Contents: multi-stage ubuntu:24.04 (same digest pin as docker/azerothcore) —

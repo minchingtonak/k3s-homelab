@@ -11,7 +11,7 @@
 # rsgain still comes from the Forgejo generic-package registry at build time —
 # that entry remains the canonical source, checksum-verified here.
 #
-# Build context is librarian/ (see scripts/build-librarian-image.sh); the
+# Build context is librarian/ (see scripts/images/build-librarian-image.sh); the
 # base pin matches docker/azerothcore so the cluster patches one ubuntu.
 
 ARG UBUNTU_VERSION=24.04@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852

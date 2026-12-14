@@ -98,7 +98,7 @@ check: check-fmt lint-yaml lint ## Run every check CI runs
 # sources, e.g. `make wow-image WOW_IMAGE_PUSH=0` to build without publishing.
 .PHONY: wow-image
 wow-image: ## Build and push the AzerothCore worldserver/db-import images with modules
-	scripts/build-azerothcore-images.sh
+	scripts/images/build-azerothcore-images.sh
 
 .PHONY: help
 help: ## List targets

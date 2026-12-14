@@ -16,15 +16,15 @@ AzerothCore's own logic applies (notably `account delete`, which cascades to the
 account's characters; deleting the row by hand would orphan them).
 
 Usage:
-    scripts/wow-accounts.py list
-    scripts/wow-accounts.py online
-    scripts/wow-accounts.py stats
-    scripts/wow-accounts.py create <name> [--addon 2] [--gmlevel N]
-    scripts/wow-accounts.py passwd <name>
-    scripts/wow-accounts.py delete <name>
-    scripts/wow-accounts.py gmlevel <name> <0-3>
-    scripts/wow-accounts.py addon <name> <0-2>
-    scripts/wow-accounts.py verify <name>
+    scripts/wow/wow-accounts.py list
+    scripts/wow/wow-accounts.py online
+    scripts/wow/wow-accounts.py stats
+    scripts/wow/wow-accounts.py create <name> [--addon 2] [--gmlevel N]
+    scripts/wow/wow-accounts.py passwd <name>
+    scripts/wow/wow-accounts.py delete <name>
+    scripts/wow/wow-accounts.py gmlevel <name> <0-3>
+    scripts/wow/wow-accounts.py addon <name> <0-2>
+    scripts/wow/wow-accounts.py verify <name>
 
 Passwords are prompted for without echo, or read from stdin with --stdin.
 """
@@ -36,6 +36,7 @@ import secrets
 import subprocess
 import sys
 import time
+from string import Template
 
 NAMESPACE = "wow"
 DB_DEPLOY = "deploy/wow-database"
@@ -64,8 +65,21 @@ def run(args, **kwargs):
     return result.stdout
 
 
-def mysql(sql, batch=True):
+def sql_literal(value):
+    """Encode a string or bytes value without interpolating raw text into SQL."""
+    if isinstance(value, str):
+        value = value.encode("utf-8")
+    if not isinstance(value, bytes):
+        raise TypeError(f"unsupported SQL value type: {type(value).__name__}")
+    return f"UNHEX('{value.hex()}')"
+
+
+def mysql(sql, batch=True, **params):
     """Run SQL in the database pod. Returns rows as lists of strings when batch."""
+    if params:
+        sql = Template(sql).substitute(
+            {key: sql_literal(value) for key, value in params.items()}
+        )
     flags = "-N -B" if batch else "--table"
     out = run([
         "kubectl", "-n", NAMESPACE, "exec", DB_DEPLOY, "--",
@@ -91,7 +105,8 @@ def console(*commands, timeout=20):
 def account_row(name):
     rows = mysql(
         "select id,username,expansion,locked from acore_auth.account "
-        f"where username='{name.upper()}'"
+        "where username=$name",
+        name=name.upper(),
     )
     return rows[0] if rows else None
 
@@ -106,7 +121,10 @@ def wait_for(name, should_exist, seconds=30):
 
 
 def verifier_for(name, password, salt):
+    # AzerothCore's SRP6 wire format mandates SHA-1; a stronger hash is incompatible.
+    # pi-lens-ignore: S324, python-weak-hash
     h1 = hashlib.sha1(f"{name.upper()}:{password.upper()}".encode()).digest()
+    # pi-lens-ignore: python-weak-hash, S324
     x = int.from_bytes(hashlib.sha1(salt + h1).digest(), "little")
     return pow(SRP6_G, x, SRP6_N).to_bytes(32, "little")
 
@@ -116,11 +134,15 @@ def set_password(name, password):
     salt = secrets.token_bytes(32)
     v = verifier_for(name, password, salt)
     mysql(
-        f"update acore_auth.account set salt=UNHEX('{salt.hex()}'), "
-        f"verifier=UNHEX('{v.hex()}'), session_key=NULL where username='{name.upper()}'"
+        "update acore_auth.account set salt=$salt, "
+        "verifier=$verifier, session_key=NULL where username=$name",
+        salt=salt,
+        verifier=v,
+        name=name.upper(),
     )
     stored_salt, stored_verifier = mysql(
-        f"select hex(salt),hex(verifier) from acore_auth.account where username='{name.upper()}'"
+        "select hex(salt),hex(verifier) from acore_auth.account where username=$name",
+        name=name.upper(),
     )[0]
     recomputed = verifier_for(name, password, bytes.fromhex(stored_salt)).hex().upper()
     if recomputed != stored_verifier.upper():
@@ -219,8 +241,10 @@ def cmd_stats(args):
     chars_online = scalar("select count(*) from acore_characters.characters where online=1")
     accts_online = scalar("select count(*) from acore_auth.account where online=1")
 
-    print(f"{'accounts':<26}{scalar('select count(*) from acore_auth.account'):>10}")
-    print(f"{'characters':<26}{scalar('select count(*) from acore_characters.characters'):>10}")
+    accounts = scalar("select count(*) from acore_auth.account")
+    characters = scalar("select count(*) from acore_characters.characters")
+    print(f"{'accounts':<26}{accounts:>10}")
+    print(f"{'characters':<26}{characters:>10}")
     print(f"{'characters online':<26}{chars_online:>10}")
     print(f"{'accounts online':<26}{accts_online:>10}")
     # A mismatch means a session ended without the worldserver clearing the flag
@@ -228,14 +252,20 @@ def cmd_stats(args):
     # any "players online" graph read high until those characters log in again.
     if chars_online != accts_online:
         print("  ^ mismatch: stale online flag from an unclean shutdown")
-    print(f"{'logged in last 24h':<26}"
-          f"{scalar('select count(*) from acore_auth.account where last_login > NOW() - INTERVAL 1 DAY'):>10}")
-    print(f"{'logged in last 7d':<26}"
-          f"{scalar('select count(*) from acore_auth.account where last_login > NOW() - INTERVAL 7 DAY'):>10}")
-    print(f"{'never logged in':<26}"
-          f"{scalar('select count(*) from acore_auth.account where last_login is null'):>10}")
-    print(f"{'total playtime':<26}"
-          f"{scalar('select IFNULL(SEC_TO_TIME(sum(totaltime)),0) from acore_characters.characters'):>10}")
+    logged_in_last_24h = scalar(
+        "select count(*) from acore_auth.account where last_login > NOW() - INTERVAL 1 DAY"
+    )
+    logged_in_last_7d = scalar(
+        "select count(*) from acore_auth.account where last_login > NOW() - INTERVAL 7 DAY"
+    )
+    never_logged_in = scalar("select count(*) from acore_auth.account where last_login is null")
+    total_playtime = scalar(
+        "select IFNULL(SEC_TO_TIME(sum(totaltime)),0) from acore_characters.characters"
+    )
+    print(f"{'logged in last 24h':<26}{logged_in_last_24h:>10}")
+    print(f"{'logged in last 7d':<26}{logged_in_last_7d:>10}")
+    print(f"{'never logged in':<26}{never_logged_in:>10}")
+    print(f"{'total playtime':<26}{total_playtime:>10}")
 
     top = mysql(
         "select c.name,c.level,SEC_TO_TIME(c.totaltime) from acore_characters.characters c "
@@ -308,7 +338,8 @@ def cmd_verify(args):
     require(args.name)
     password = getpass.getpass("password: ") if not args.stdin else sys.stdin.readline().rstrip("\n")
     salt, stored = mysql(
-        f"select hex(salt),hex(verifier) from acore_auth.account where username='{args.name.upper()}'"
+        "select hex(salt),hex(verifier) from acore_auth.account where username=$name",
+        name=args.name.upper(),
     )[0]
     match = verifier_for(args.name, password, bytes.fromhex(salt)).hex().upper() == stored.upper()
     print("MATCH" if match else "NO MATCH")
@@ -316,7 +347,7 @@ def cmd_verify(args):
 
 
 def build_parser():
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
     parser.add_argument("--stdin", action="store_true", help="read the password from stdin")
     sub = parser.add_subparsers(dest="command", required=True)
 

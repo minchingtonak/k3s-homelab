@@ -2,7 +2,7 @@
 # watches every namespace for ConfigMaps labelled grafana_dashboard=1 — so
 # this can live beside the realm rather than in the monitoring namespace.
 #
-# Panels mirror `scripts/wow-accounts.py stats` and `online` so the dashboard
+# Panels mirror `scripts/wow/wow-accounts.py stats` and `online` so the dashboard
 # and the CLI report the same things.
 #
 # Every query is wrapped in max() / max by (...). A bare metric name resolves

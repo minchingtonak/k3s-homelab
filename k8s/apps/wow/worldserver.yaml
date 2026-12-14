@@ -454,7 +454,7 @@ spec:
             #
             # Turning it on needs two ids the database assigns, so they cannot be
             # known ahead of time:
-            #   1. create a dedicated account (scripts/wow-accounts.py create ...)
+            #   1. create a dedicated account (scripts/wow/wow-accounts.py create ...)
             #   2. log in on it and create one character — there is no console
             #      command for character creation
             #   3. read the ids back:

@@ -10,7 +10,7 @@ on:
       - "librarian/pyproject.toml"
       - "librarian/README.md"
       - "librarian/.dockerignore"
-      - "scripts/build-librarian-image.sh"
+      - "scripts/images/build-librarian-image.sh"
       - ".forgejo/workflows/build-librarian.yaml"
   workflow_dispatch:
 
@@ -41,13 +41,13 @@ jobs:
           LIBRARIAN_IMAGE_PUSH: "1"
           REGISTRY_USER: ${{ secrets.REGISTRY_USER }}
           REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
-        run: bash scripts/build-librarian-image.sh
+        run: bash scripts/images/build-librarian-image.sh
 
       - name: Open digest update pull request
         env:
           DIGEST_PR_TOKEN: ${{ secrets.DIGEST_PR_TOKEN }}
         run: >-
-          bash scripts/open-image-update-pr.sh
+          bash scripts/images/open-image-update-pr.sh
           "librarian image"
           "librarian-image"
           "k8s/apps/librarian/cronjob.yaml"

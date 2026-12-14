@@ -9,7 +9,7 @@ TAG="${IMAGE_TAG:-$(date -u +%Y%m%d-%H%M%S)}"
 IMAGE="${REGISTRY}/${OWNER}/${IMAGE_NAME}:${TAG}"
 PUSH="${PUSH:-0}"
 METADATA_FILE="${METADATA_FILE:-$(mktemp)}"
-CONTEXT="scripts/renovate-triage-runtime"
+CONTEXT="scripts/renovate/renovate-triage-runtime"
 DOCKERFILE="docker/renovate-triage-agent/Dockerfile"
 
 KUBECTL_VERSION="$(sed -n 's#.*kubernetes/kubernetes/kubectl@\(v[^ #]*\).*#\1#p' aqua.yaml)"

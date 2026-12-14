@@ -6,7 +6,7 @@ on:
     paths:
       - "docker/azerothcore/Dockerfile"
       - "docker/azerothcore/sources.lock"
-      - "scripts/build-azerothcore-images.sh"
+      - "scripts/images/build-azerothcore-images.sh"
       - ".forgejo/workflows/build-azerothcore.yaml"
   workflow_dispatch:
 
@@ -37,13 +37,13 @@ jobs:
           WOW_IMAGE_PUSH: "1"
           REGISTRY_USER: ${{ secrets.REGISTRY_USER }}
           REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
-        run: bash scripts/build-azerothcore-images.sh
+        run: bash scripts/images/build-azerothcore-images.sh
 
       - name: Open digest update pull request
         env:
           DIGEST_PR_TOKEN: ${{ secrets.DIGEST_PR_TOKEN }}
         run: >-
-          bash scripts/open-image-update-pr.sh
+          bash scripts/images/open-image-update-pr.sh
           "AzerothCore images"
           "azerothcore-image"
           "k8s/apps/wow/worldserver.yaml"

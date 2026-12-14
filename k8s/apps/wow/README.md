@@ -51,7 +51,7 @@ Non-obvious bits:
 
 ## Rotate a password (SOAP)
 
-Prefer `scripts/wow-accounts.py passwd <name>`. It computes the SRP6 salt/verifier locally and writes
+Prefer `scripts/wow/wow-accounts.py passwd <name>`. It computes the SRP6 salt/verifier locally and writes
 them straight to `acore_auth.account`, so the plaintext never leaves your machine.
 
 SOAP remains a second path and also does **not** echo to the container logs. It is no longer exposed

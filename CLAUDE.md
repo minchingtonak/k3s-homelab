@@ -100,7 +100,7 @@ Flux watches `k8s/clusters/minicluster` in this repo. The layout uses two layers
 
 The two-phase pattern is used for operators that install CRDs (e.g. MetalLB): one `Kustomization` installs the operator and waits (`wait: true`), a second `Kustomization` with `dependsOn` applies CRD-backed config resources only after the CRDs exist.
 
-`scratch/` holds WIP manifests not yet wired into Flux. `scripts/get-kubeconfig.sh` is a helper to pull kubeconfig from the server node.
+`scratch/` holds WIP manifests not yet wired into Flux. `scripts/cluster/get-kubeconfig.sh` is a helper to pull kubeconfig from the server node.
 
 `AGENTS.md` is the operating contract for the Hermes agent, which administers this cluster unattended from the ai LXC. It holds a read-only kubeconfig and proposes every change as a pull request. Keep it in sync when the workflow here changes — instructions only reach it once they are merged to `main`, so an edit left uncommitted has no effect.
 
@@ -140,7 +140,7 @@ Pruning a Kustomization that previously contained an owner CR will cascade-delet
 kubectl is configured locally and can be used directly — no need to SSH into nodes for cluster operations. To refresh the local kubeconfig from the server node:
 
 ```bash
-./scripts/get-kubeconfig.sh
+./scripts/cluster/get-kubeconfig.sh
 ```
 
 ## Remote Debugging
