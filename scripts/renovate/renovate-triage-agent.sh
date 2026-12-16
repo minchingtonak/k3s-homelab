@@ -95,6 +95,9 @@ git diff --no-ext-diff --no-color "origin/${base}...FETCH_HEAD" >"$WORK/pr.diff"
 
 mkdir -p "$HOME/.pi/agent"
 cp "$RUNTIME/settings.json" "$HOME/.pi/agent/settings.json"
+# Pi refreshes its remote model catalog only in interactive mode; refresh before
+# a non-interactive run so a newly released model does not silently fall back.
+"$PI" update --models
 
 pi_started=$SECONDS
 "$PI" --mode json \

@@ -15,6 +15,7 @@ export FIXTURES
 grep -F 'RENOVATE_TRIAGE_REPO: ${params.repo}' "$ROOT/k8s/apps/dagu/dags/renovate-triage.yaml" >/dev/null
 grep -F '.prompt | select((startswith("/") | not) and (contains("..") | not))' "$ROOT/scripts/renovate/renovate-triage-agent.sh" >/dev/null
 grep -F 'jq -cs --argjson latency' "$ROOT/scripts/renovate/renovate-triage-agent.sh" >/dev/null
+grep -F '"$PI" update --models' "$ROOT/scripts/renovate/renovate-triage-agent.sh" >/dev/null
 
 K3S_CACHED_SHA=1111111111111111111111111111111111111111
 K3S_QUEUED_SHA=5555555555555555555555555555555555555555
