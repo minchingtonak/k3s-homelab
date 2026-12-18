@@ -49,7 +49,7 @@ spec:
     spec:
       containers:
         - name: baikal
-          image: ghcr.io/aalmenar/baikal:0.13.0-nginx@sha256:a059a19e532d4cee63435cced5f084837b0732f802456151013d417ea1683498
+          image: ghcr.io/aalmenar/baikal:0.13.1-nginx@sha256:9c2bffb5337c5579736a3c1c5554b89760ce325c755fab8923986e375714e615
           ports:
             - name: http
               containerPort: 80
