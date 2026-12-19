@@ -11,7 +11,7 @@ if [[ -n "$TARGET_PR" && -z "$TARGET_REPO" ]]; then
   TARGET_REPO="minchingtonak/k3s-homelab"
 fi
 FORCE="${FORCE:-false}"
-MAX_PRS="${MAX_PRS:-40}"
+MAX_PRS="${MAX_PRS:-100}"
 WORK="${DAG_RUN_WORK_DIR:-$PWD}"
 ARTIFACTS="${DAG_RUN_ARTIFACTS_DIR:-${WORK}/artifacts}"
 
@@ -24,7 +24,7 @@ fail() {
 
 [[ -n "${GH_TOKEN:-}" && "$GH_TOKEN" != FIXME* ]] || fail 'GH_TOKEN is missing or still a placeholder'
 [[ "$MAX_PRS" =~ ^[0-9]+$ ]] || fail 'MAX_PRS must be an integer'
-((MAX_PRS >= 1 && MAX_PRS <= 40)) || fail 'MAX_PRS must be between 1 and 40'
+((MAX_PRS >= 1)) || fail 'MAX_PRS must be at least 1'
 if [[ -n "$TARGET_PR" ]]; then
   [[ "$TARGET_PR" =~ ^[0-9]+$ ]] || fail 'TARGET_PR must be a PR number'
 fi

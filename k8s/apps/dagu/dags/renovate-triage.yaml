@@ -20,9 +20,9 @@ params:
     type: boolean
     description: Build the report without changing GitHub labels or comments
   - name: max_prs
-    default: 40
+    default: 100
     type: integer
-    description: Maximum paid agent runs in this cycle (1-40)
+    description: Maximum paid agent runs in this cycle (minimum 1)
 
 secrets:
   - name: GH_TOKEN
