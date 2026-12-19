@@ -132,7 +132,7 @@ spec:
         fsGroupChangePolicy: OnRootMismatch
       containers:
         - name: fittrackee
-          image: fittrackee/fittrackee:v1.3.8@sha256:b17f9d4c01d0987ed2080ee48be4f7fff57a812fbc8d490a99cb44df82cc20a3
+          image: fittrackee/fittrackee:v1.4.0@sha256:0284cdd858df1897951a18614a4d68aaa5a5643e97b49992dbdb130631089f81
           command: ["sh", "docker-entrypoint.sh"]
           env:
             - name: UI_URL
