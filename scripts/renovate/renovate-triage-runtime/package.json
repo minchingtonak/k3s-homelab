@@ -3,7 +3,7 @@
   "packageManager": "pnpm@12.29.0",
   "description": "Locked runtime for the ephemeral Renovate triage agent Job",
   "dependencies": {
-    "@earendil-works/pi-coding-agent": "1.9.1",
+    "@earendil-works/pi-coding-agent": "1.10.0",
     "pi-web-access": "0.48.0"
   }
 }
