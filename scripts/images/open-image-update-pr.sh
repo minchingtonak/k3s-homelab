@@ -64,9 +64,33 @@ api() {
   curl "${args[@]}" "https://api.github.com${path}"
 }
 
-existing="$(api GET "/repos/${REPO}/pulls?state=open&head=${REPO%/*}:${branch}" | jq -r '.[0].html_url // empty')"
-if [[ -n "$existing" ]]; then
-  printf 'digest PR already open: %s\n' "$existing"
+supersede_other_prs() {
+  local current_number="$1" current_url="$2"
+  local page=1 batch count payload number url
+  while :; do
+    batch="$(api GET "/repos/${REPO}/pulls?state=open&per_page=100&page=${page}")"
+    count="$(jq 'length' <<<"$batch")"
+    while IFS=$'\t' read -r number url; do
+      [[ -n "$number" ]] || continue
+      payload="$(jq -n --arg body "This PR was superseded by ${current_url}." '{body: $body}')"
+      api POST "/repos/${REPO}/issues/${number}/comments" "$payload" >/dev/null
+      api PATCH "/repos/${REPO}/pulls/${number}" '{"state":"closed"}' >/dev/null
+      printf 'closed superseded PR: %s\n' "$url"
+    done < <(jq -r --arg prefix "${BRANCH_PREFIX}/" --argjson current "$current_number" --arg repo "$REPO" \
+      '.[] | select((.head.repo.full_name // "") == $repo) | select(.head.ref | startswith($prefix)) | select(.number != $current) | [.number, .html_url] | @tsv' <<<"$batch")
+    if (( count < 100 )); then
+      break
+    fi
+    page=$((page + 1))
+  done
+}
+
+existing="$(api GET "/repos/${REPO}/pulls?state=open&head=${REPO%/*}:${branch}")"
+existing_url="$(jq -r '.[0].html_url // empty' <<<"$existing")"
+if [[ -n "$existing_url" ]]; then
+  existing_number="$(jq -er '.[0].number' <<<"$existing")"
+  printf 'digest PR already open: %s\n' "$existing_url"
+  supersede_other_prs "$existing_number" "$existing_url"
   exit 0
 fi
 
@@ -118,4 +142,8 @@ payload="$(jq -n --arg title "$title" --arg head "$branch" --arg name "$IMAGE_NA
     ($images | map("Image: `" + . + "`") | join("\n")) +
     "\nBuild: \($build)"
 }')"
-api POST "/repos/${REPO}/pulls" "$payload" | jq -r '.html_url'
+created="$(api POST "/repos/${REPO}/pulls" "$payload")"
+new_pr_number="$(jq -er '.number' <<<"$created")"
+new_pr_url="$(jq -er '.html_url' <<<"$created")"
+supersede_other_prs "$new_pr_number" "$new_pr_url"
+printf '%s\n' "$new_pr_url"
