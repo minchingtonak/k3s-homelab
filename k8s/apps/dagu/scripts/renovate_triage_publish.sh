@@ -37,6 +37,7 @@ jq -e --slurpfile collection "$COLLECTION_FILE" '
     ($item.repo | type == "string") and
     ($item.number | type == "number") and
     ($item.head_sha | type == "string") and
+    ($item.policy_version | type == "number" and floor == . and . >= 1) and
     any($collection[0].repositories[]; .repo == $item.repo)
   )
 ' "$ITEMS_FILE" >/dev/null || fail 'collector items contain an invalid repository'
@@ -125,7 +126,11 @@ while IFS= read -r result; do
     continue
   fi
 
-  marker_payload="$(jq -c '{schema_version, pr, head_sha, verdict}' "$WORK/verdict-effective.json" | base64 -w0)"
+  policy_version="$(jq -er '.policy_version' <<<"$item")"
+  evaluated_at="$(date +%s)"
+  marker_payload="$(jq -c --argjson policy_version "$policy_version" --argjson evaluated_at "$evaluated_at" \
+    '{schema_version, pr, head_sha, verdict, policy_version: $policy_version, evaluated_at: $evaluated_at}' \
+    "$WORK/verdict-effective.json" | base64 -w0)"
   jq -r --arg marker "$marker_payload" '
     def clean: gsub("@"; "@\u200b");
     "<!-- renovate-triage:\($marker) -->\n" +

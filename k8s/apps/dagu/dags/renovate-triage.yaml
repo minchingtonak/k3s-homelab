@@ -106,7 +106,8 @@ params:
     url,
     created_at,
     floor,
-    security
+    security,
+    policy_version
   ]
   properties:
     repo: { type: string, pattern: "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$" }
@@ -120,6 +121,7 @@ params:
     created_at: { type: string }
     floor: { type: string, enum: [merge-now, read-first, hold] }
     security: { type: boolean }
+    policy_version: { type: integer, minimum: 1 }
 
 kubernetes:
   namespace: agents

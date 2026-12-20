@@ -12,6 +12,9 @@ if [[ -n "$TARGET_PR" && -z "$TARGET_REPO" ]]; then
 fi
 FORCE="${FORCE:-false}"
 MAX_PRS="${MAX_PRS:-100}"
+# Bump when docs/renovate-triage*.md, the deterministic floor, or cache semantics change.
+POLICY_VERSION=2
+NON_MERGE_CACHE_TTL="${NON_MERGE_CACHE_TTL:-604800}"
 WORK="${DAG_RUN_WORK_DIR:-$PWD}"
 ARTIFACTS="${DAG_RUN_ARTIFACTS_DIR:-${WORK}/artifacts}"
 
@@ -25,6 +28,7 @@ fail() {
 [[ -n "${GH_TOKEN:-}" && "$GH_TOKEN" != FIXME* ]] || fail 'GH_TOKEN is missing or still a placeholder'
 [[ "$MAX_PRS" =~ ^[0-9]+$ ]] || fail 'MAX_PRS must be an integer'
 ((MAX_PRS >= 1)) || fail 'MAX_PRS must be at least 1'
+[[ "$NON_MERGE_CACHE_TTL" =~ ^[0-9]+$ ]] || fail 'NON_MERGE_CACHE_TTL must be an integer'
 if [[ -n "$TARGET_PR" ]]; then
   [[ "$TARGET_PR" =~ ^[0-9]+$ ]] || fail 'TARGET_PR must be a PR number'
 fi
@@ -80,10 +84,13 @@ while IFS= read -r repository; do
     api "/repos/${repo}/pulls/${number}/files?per_page=100" >"$WORK/files-${repo_slug}-${number}.json"
     api "/repos/${repo}/issues/${number}/comments?per_page=100" >"$WORK/comments-${repo_slug}-${number}.json"
 
-    # Only a marker from this GitHub identity at the same repo/head skips triage.
-    marker="$(jq -c --arg actor "$actor" '
+    # Only a current-policy marker from this GitHub identity at the same PR/head skips triage.
+    marker="$(jq -c --arg actor "$actor" --argjson policy_version "$POLICY_VERSION" '
       def valid:
-        .schema_version == 1 and (.pr | type == "number") and
+        .schema_version == 1 and
+        (.policy_version == $policy_version) and
+        (.evaluated_at | type == "number" and . > 0) and
+        (.pr | type == "number") and
         (.head_sha | type == "string" and test("^[0-9a-f]{40}$")) and
         (.verdict == "merge-now" or .verdict == "read-first" or .verdict == "hold");
       [.[] | select(.user.login == $actor) | .body
@@ -92,17 +99,41 @@ while IFS= read -r repository; do
     ' "$WORK/comments-${repo_slug}-${number}.json")"
 
     floor="$(jq -r --argjson pr "$pr" --arg profile "$profile" '
+      def digest_line:
+        test("^[+-][[:space:]]*image:[[:space:]]*[^@[:space:]]+:[^@[:space:]]+@sha256:[0-9a-f]{64}[[:space:]]*$");
+      def digest_key:
+        sub("^[+-][[:space:]]*"; "")
+        | sub("[[:space:]]*$"; "")
+        | sub("@sha256:[0-9a-f]{64}$"; "");
+      def digest_only_patch:
+        (.patch // "") as $patch
+        | ($patch | type == "string")
+          and ([ $patch | split("\n")[] | select(test("^[+-]")) ] as $changed
+            | ($changed | length) > 0
+              and all($changed[]; digest_line)
+              and ([ $changed[] | select(startswith("-")) | digest_key ] | sort)
+                == ([ $changed[] | select(startswith("+")) | digest_key ] | sort));
       ($pr.labels | map(.name)) as $labels
       | [.[] .filename] as $files
+      | (($labels | index("type/digest")) != null) as $digest_label
+      | ($digest_label and ($files | length) > 0 and all(.[];
+          digest_only_patch and
+          (if $profile == "k3s" then
+             (.filename | startswith("k8s/apps/"))
+           elif ($profile == "hac" or $profile == "pac") then
+             (.filename | test("^stacks/[^/]+/compose[.]yaml$"))
+             and (.filename | startswith("stacks/doco-cd/") | not)
+           else false end)
+        )) as $same_tag_digest
       | if (($labels | index("do-not-merge")) != null or ($labels | index("hold")) != null) then "hold"
         elif (($labels | index("type/major")) != null) then "read-first"
-        elif ($pr.title | startswith("chore(deps): update stateful:")) then "read-first"
+        elif (($pr.title | startswith("chore(deps): update stateful:")) and ($same_tag_digest | not)) then "read-first"
         elif ($files | length) == 100 then "read-first"
-        elif $profile == "k3s" and any($files[];
+        elif $profile == "k3s" and ($same_tag_digest | not) and any($files[];
           startswith("k8s/infrastructure/") or startswith("k8s/clusters/") or
           startswith("ansible/") or startswith("k8s/apps/dagu/") or
           startswith("k8s/apps/apprise/")) then "read-first"
-        elif $profile == "hac" and any($files[];
+        elif $profile == "hac" and ($same_tag_digest | not) and any($files[];
           . == "Pulumi.yaml" or . == "Pulumi.homelab.yaml" or . == "index.ts" or
           . == "package.json" or . == "pnpm-lock.yaml" or . == "pnpm-workspace.yaml" or
           . == "tsconfig.json" or . == "renovate.json5" or . == ".doco-cd.yml" or
@@ -116,7 +147,7 @@ while IFS= read -r repository; do
           startswith("hosts/stacks/traefik/") or startswith("hosts/stacks/pocket-id/") or
           startswith("hosts/stacks/syncthing/") or startswith("hosts/stacks/forgejo-runner/") or
           startswith("hosts/stacks/hermes/") or startswith(".github/workflows/")) then "read-first"
-        elif $profile == "pac" and any($files[];
+        elif $profile == "pac" and ($same_tag_digest | not) and any($files[];
           . == "Pulumi.yaml" or . == "Pulumi.prod.yaml" or . == ".doco-cd.yml" or
           . == "package.json" or . == "pnpm-lock.yaml" or . == "pnpm-workspace.yaml" or
           . == "tsconfig.json" or . == "renovate.json5" or
@@ -142,7 +173,7 @@ while IFS= read -r repository; do
         else "read-first" end
     ' "$WORK/files-${repo_slug}-${number}.json")" || fail "could not classify paths for ${repo}#${number}"
 
-    item="$(jq -cn --argjson pr "$pr" --arg floor "$floor" --argjson repository "$repository" '{
+    item="$(jq -cn --argjson pr "$pr" --arg floor "$floor" --argjson repository "$repository" --argjson policy_version "$POLICY_VERSION" '{
       repo: $repository.repo,
       base: $repository.base,
       profile: $repository.profile,
@@ -153,19 +184,30 @@ while IFS= read -r repository; do
       url: $pr.html_url,
       created_at: $pr.created_at,
       floor: $floor,
-      security: (($pr.labels | map(.name) | index("security")) != null)
+      security: (($pr.labels | map(.name) | index("security")) != null),
+      policy_version: $policy_version
     }')"
 
     if [[ "$FORCE" != "true" && -n "$marker" ]]; then
       cached_sha="$(jq -r '.head_sha' <<<"$marker")"
       cached_number="$(jq -r '.pr' <<<"$marker")"
       if [[ "$cached_sha" == "$(jq -r '.head.sha' <<<"$pr")" && "$cached_number" == "$number" ]]; then
-        jq -cn --argjson item "$item" --argjson marker "$marker" \
-          '{item: $item, verdict: $marker.verdict}' >>"$WORK/cached.ndjson"
-        continue
+        # Cache only when the verdict still honors the current floor and, for
+        # non-merge-now verdicts, is fresh enough to retry.
+        cache_ok="$(jq -rn --argjson marker "$marker" --arg floor "$floor" \
+          --argjson now "$(date +%s)" --argjson ttl "$NON_MERGE_CACHE_TTL" '
+          def rank: if . == "merge-now" then 0 elif . == "read-first" then 1 else 2 end;
+          if (($marker.verdict | rank) >= ($floor | rank)) and
+             ($marker.verdict == "merge-now" or (($now - $marker.evaluated_at) <= $ttl))
+          then "true" else "false" end
+        ')"
+        if [[ "$cache_ok" == "true" ]]; then
+          jq -cn --argjson item "$item" --argjson marker "$marker" \
+            '{item: $item, verdict: $marker.verdict}' >>"$WORK/cached.ndjson"
+          continue
+        fi
       fi
     fi
-
     printf '%s\n' "$item" >>"$WORK/queue.ndjson"
   done < <(jq -c '.[] | select(.user.login == "renovate[bot]" and (.draft | not))' "$WORK/open-${repo_slug}.json")
 done < <(jq -c '.[]' "$WORK/repositories.json")

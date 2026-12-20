@@ -68,21 +68,33 @@ associated check suites/workflow runs. Green checks are necessary but not suffic
 unexplained target-revision tests preclude `merge-now`; choose `read-first` for review or `hold` when they show a
 regression.
 
-For major, stateful, prerelease, security-sensitive, or unusually old image targets, inspect the resolved image's OS
-package inventory or vulnerability metadata for relevant high/critical CVEs and available fixes. Distinguish application
-vulnerabilities from base-image package vulnerabilities. Return `hold` when the target is affected and no fixed target
-exists; recommend retargeting when a fixed release is available.
+For major, stateful, prerelease, security-sensitive, or unusually old image targets, inspect the target image's OS
+package inventory, application dependency metadata, and vulnerability metadata for relevant high/critical CVEs and
+available fixes. Inspect the base-branch target (the file and image digest on `origin/${BASE_BRANCH}` before the PR) the
+same way for the components that differ. Distinguish application vulnerabilities from base-image package vulnerabilities,
+and compare base against target rather than evaluating the target in isolation.
+
+- A high/critical finding already present unchanged in the base target is pre-existing, not a blocker: record it in
+  evidence and recommend a follow-up or retargeting, but do not return `hold` solely for it.
+- Return `hold` only when the PR introduces or worsens a high/critical finding, removes a security fix or protection,
+  moves to an unsupported/EOL target, or is itself a security update that fails to remediate the CVE it claims to fix.
+- A same-tag digest refresh that changes only base packages or the Go toolchain is not a stateful application upgrade.
+  Inspect what changed between the two digests instead of treating the application version as moved. Recommend
+  retargeting when a fixed release exists, but only hold the current PR when merging it would regress security posture or
+  violate a hard requirement.
 
 For major or stateful updates and mutable version tags, resolve the exact target release. Check its upstream support/EOL
-status and relevant security advisories as well as compatibility. Return `hold` when the target is unsupported or has an
-unpatched security concern.
+status and relevant security advisories as well as compatibility. Return `hold` when the PR would move to an unsupported
+target or introduces an unpatched security regression; pre-existing upstream issues that are unchanged from the base
+target are findings, not blockers.
 
 Before any `merge-now`, confirm that every applicable check is complete: target revision, complete compare/release notes,
 CI, migrations, companions, support/security, prerelease CI, and risk-triggered image CVEs. If a required check was not
 performed or its evidence is unavailable, choose a more cautious verdict. Never present an unchecked item as clean.
 
-Once a decisive `hold` finding is established, stop researching and return the verdict. Do not exhaust the budget
-collecting additional evidence for an already-determined result.
+Only treat a `hold` finding as decisive after checking the base-branch target for the same issue so pre-existing
+findings are not misclassified. Once a genuine PR-introduced blocker is established, stop researching and return the
+verdict. Do not exhaust the budget collecting additional evidence for an already-determined result.
 
 Do not claim you read something you did not read. Do not treat a PR title, semver alone, green CI, or a clean-looking diff
 as proof of runtime safety. Do not recommend merging when release notes could not be found for a change whose behavior is
@@ -92,12 +104,14 @@ unclear.
 
 - **merge-now** — patch, minor, or digest; release notes read clean; applicable CI passed; no affected values, CRDs,
   migrations, risky default changes, infrastructure replacement, or required companion work. Routine toolchain-only
-  changes can belong here.
+  changes and same-tag digest refreshes with no security regression can belong here.
 - **read-first** — a major update; platform or orchestrator changes; CRD/RBAC changes; stateful data or migrations; a
   changed default that affects this repo; infrastructure replacement; required companion changes; missing required CI;
   or anything needing human/source verification.
-- **hold** — `do-not-merge`/`hold` applies, an upstream regression or security concern makes merging inappropriate, notes
-  needed for a safe decision are unavailable, the PR depends on other work first, or the evidence is contradictory.
+- **hold** — `do-not-merge`/`hold` applies, the PR introduces an upstream regression or security regression, moves to an
+  unsupported target, notes needed for a safe decision are unavailable, the PR depends on other work first, or the
+  evidence is contradictory. A pre-existing vulnerability, unsupported upstream, or unpatched concern that is unchanged
+  from the base target is not a hold.
 
 `floor=read-first` forbids `merge-now`; `floor=hold` requires `hold`. If you are unsure, choose the more cautious bucket
 and say why in the evidence. Security updates go in the normal risk bucket but identify the vulnerability in the evidence.

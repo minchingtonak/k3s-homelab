@@ -30,6 +30,9 @@ const assertMetadata = (value) => {
     if (typeof value[key] !== 'string') fail(`invalid ${key}`);
   }
   if (typeof value.security !== 'boolean') fail('invalid security flag');
+  if (!Number.isSafeInteger(value.policy_version) || value.policy_version < 1) {
+    fail('invalid policy version');
+  }
 };
 const checkedText = (value, name, max) => {
   if (typeof value !== 'string') fail(`${name} is not a string`);

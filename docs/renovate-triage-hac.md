@@ -22,7 +22,8 @@ through doco-cd. Do not run Pulumi, access Proxmox, read SOPS secrets, or mutate
 - For other `stacks/*/compose.yaml`, inspect volumes, environment placeholders, networks, healthchecks, and companion
   services. Check whether doco-cd will recreate a stateful container and whether the upgrade has a safe rollback.
 - For Traefik, Pocket ID, Syncthing, and Forgejo runners, consider ingress, identity, persistent data, and CI availability.
-  These are platform-impacting even when the diff is only an image tag.
+  These are platform-impacting when the image tag/version or configuration changes. A same-tag digest refresh that changes
+  nothing else can be `merge-now` when CI passes and base-vs-target inspection finds no security regression.
 - For package and lockfile updates, identify whether the dependency affects Pulumi providers, deployment/bootstrap code,
   or only validation/development tooling. Provider and deployment changes need migration and companion checks.
 - Persistent appdata and NAS mounts are not disposable container state. Flag image or configuration changes that can
