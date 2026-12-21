@@ -116,9 +116,12 @@ re-key.
 
 - `DISCORD_BOT_TOKEN` enables the adapter; `DISCORD_ALLOWED_USERS`,
   `DISCORD_ALLOWED_CHANNELS` and `DISCORD_HOME_CHANNEL` restrict it to the
-  operator and the private channel. `discord.free_response_channels` in
-  `config.yaml` makes that one channel mention-free and replies inline, keeping
-  one continuous session. Unknown users are denied fail-closed.
+  operator and the private channel. `discord.free_response_channels` makes that
+  one channel mention-free, and `auto_thread` +
+  `free_response_auto_thread` create a new thread for every top-level message.
+  Threads inherit the mention-free rule and keep their own persistent session,
+  so replies in a thread continue that conversation. Unknown users are denied
+  fail-closed.
 - The Discord app needs **Message Content Intent** enabled and the bot must be
   in the private server. If the logs say Discord rejected the connection for
   privileged intents, fix that portal setting.

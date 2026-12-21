@@ -22,6 +22,8 @@ approvals:
   destructive_slash_confirm: true
 discord:
   require_mention: true
+  auto_thread: true
+  free_response_auto_thread: true
   free_response_channels:
     - "1527458870484664461"
 memory:
