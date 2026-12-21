@@ -1,0 +1,25 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+# Namespaces generated resources (configMapGenerator output has no
+# metadata.namespace of its own); handwritten manifests already carry this
+# same namespace, so this is a no-op for them.
+namespace: hermes
+resources:
+  - secret.sops.yaml
+  - pvcs.yaml
+  - networkpolicy.yaml
+  - deployment.yaml
+configMapGenerator:
+  - name: hermes-config
+    files:
+      - config.yaml
+      - agent-aqua.yaml=agent/aqua.yaml
+      - bootstrap.sh
+      - profile-hermes-tools.sh
+# Keep Flux postBuild substitution away from generated ConfigMaps: the scripts
+# and config contain shell/YAML syntax with braces. Hash suffix disabled so the
+# Deployment's reloader annotations keep pointing at the stable name.
+generatorOptions:
+  disableNameSuffixHash: true
+  annotations:
+    kustomize.toolkit.fluxcd.io/substitute: disabled

@@ -1,9 +1,9 @@
 # Read-only access to the Prometheus HTTP API for the Hermes agent.
 #
-# The agent can list Kubernetes objects but had no route to Prometheus itself:
+# The agent can list Kubernetes objects but has no route to Prometheus itself:
 # port-forward needs `create` on pods/portforward (a write verb that tunnels
-# arbitrary TCP to any pod in the namespace), the pod network is not routable
-# from the ai LXC, and the Traefik ingress sits behind the authentik forward-auth
+# arbitrary TCP to any pod in the namespace), its NetworkPolicy blocks direct
+# pod-network access, and the Traefik ingress sits behind the authentik forward-auth
 # middleware. The apiserver's `services/proxy` subresource is the read-only path:
 # the request is authenticated as the agent's ServiceAccount and proxied by the
 # apiserver, so no new network exposure is created.

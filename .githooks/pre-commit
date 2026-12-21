@@ -21,8 +21,10 @@ cd "$(git rev-parse --show-toplevel)" || exit 1
 mapfile -t staged < <(git diff --cached --name-only --diff-filter=ACMR || true)
 [ "${#staged[@]}" -eq 0 ] && exit 0
 
-# every *.sops.yaml must actually be encrypted
+# every *.sops.yaml must actually be encrypted. The repo-root .sops.yaml is
+# the SOPS recipient config, not an encrypted manifest.
 for f in "${staged[@]}"; do
+    [ "$(basename "$f")" = ".sops.yaml" ] && continue
     case "$f" in
         *.sops.yaml | *.sops.yml) ;;
         *) continue ;;

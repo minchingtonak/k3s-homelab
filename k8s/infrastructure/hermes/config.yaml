@@ -1,0 +1,40 @@
+# Installed into HERMES_HOME by the bootstrap init container whenever this file
+# changes. Hermes rewrites config.yaml at runtime; unchanged deploys leave the
+# live copy alone so those runtime changes survive pod restarts.
+model:
+  provider: openrouter
+  default: deepseek/deepseek-v4.1-flash-1214
+agent:
+  max_turns: 150
+  reasoning_effort: medium
+terminal:
+  backend: local
+  cwd: /workspace/k3s-homelab
+  timeout: 180
+web:
+  search_backend: ddgs
+approvals:
+  mode: manual
+  timeout: 600
+  cron_mode: deny
+  single_query_mode: deny
+  unattended_mode: deny
+  destructive_slash_confirm: true
+discord:
+  require_mention: true
+  free_response_channels:
+    - "1527458870484664461"
+memory:
+  memory_enabled: true
+  user_profile_enabled: true
+skills:
+  creation_nudge_interval: 0
+platform_toolsets:
+  discord:
+    - terminal
+    - file
+    - web
+    - skills
+    - todo
+    - memory
+    - session_search

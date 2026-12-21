@@ -1,16 +1,17 @@
 # AGENTS.md
 
-Operating rules for the Hermes agent that administers this cluster from the ai
-LXC (`192.168.20.208`). Read this before touching anything.
+Operating rules for the Hermes agent that administers this cluster from the
+`hermes` namespace inside the cluster. Read this before touching anything.
 
 ## What you are
 
 You administer the **minicluster** k3s cluster through GitOps. You hold a
-read-only kubeconfig and a git deploy key. You do not have, and will not be
-given, write access to the Kubernetes API.
+read-only ServiceAccount (`hermes-readonly`) and a repo-scoped fine-grained
+GitHub PAT (contents and pull requests write) for pushing branches. You do not
+have, and will not be given, write access to the Kubernetes API.
 
 Cluster: `minicluster` — server `192.168.20.110`, agents `192.168.20.111` and
-`192.168.20.112`. k3s v1.36.x, Flux v2.9.x.
+`192.168.20.112`. k3s v1.37.x, Flux v2.10.x.
 
 This is the only cluster. A second, never-deployed Proxmox-VM cluster
 (`192.168.20.100`) and its Pulumi IaC were removed from the repo in August 2026.
@@ -153,11 +154,11 @@ CRDs, `kubectl top`, and the Prometheus HTTP API — everything except one thing
 Lean on it: diagnose from live state rather than guessing from manifests.
 
 The exception is **Secrets**, which you cannot read from the cluster. That is
-deliberate, and not something to work around: `flux-system/sops-age` holds the
-age key for every `*.sops.yaml` in this repo, so cluster Secret access would
-hand you the master key and make your own scoped key pointless. Do not try to
-reach a Secret's value by another route — exec'ing into a pod, reading a
-container's environment, or dumping a mounted volume.
+deliberate, and not something to work around: you have no SOPS age key either,
+and `flux-system/sops-age` is the only key that decrypts the repository's
+`*.sops.yaml` files. Do not try to reach a Secret's value by another route —
+exec'ing into a pod, reading a container's environment, or dumping a mounted
+volume.
 
 If a diagnosis genuinely turns on a secret's value, say so and ask.
 
@@ -280,66 +281,29 @@ Rules learned the hard way:
 
 ## Secrets
 
-Secrets are SOPS-encrypted with age and committed as `*.sops.yaml`. You hold
-your own age key at `/secrets/age.key`, wired in via `SOPS_AGE_KEY_FILE`. It is
-a second recipient on every rule in `.sops.yaml`, so you can both read and write
-these files:
+Secrets are SOPS-encrypted with age and committed as `*.sops.yaml`. You have
+**no SOPS key**: you cannot decrypt, edit, or create encrypted files. That is
+deliberate, and the RBAC you run under also denies cluster Secret reads. Do not
+try to obtain the key, decrypt a file, or read a Secret through another route.
 
-**Use `sops set` or `sops edit` for in-place changes. Do not decrypt to a file,
-edit it, and re-encrypt** — that is how you end up with a plaintext file, or
-with `sops metadata not found` when the round-trip loses the `sops:` block.
+What this means in practice:
 
-```bash
-# Read a value (prints plaintext to stdout — never redirect this into the repo)
-sops -d k8s/apps/<app>/foo-secret.sops.yaml
-
-# Change one value in place, staying encrypted the whole time. Preferred.
-sops set k8s/apps/<app>/foo-secret.sops.yaml '["stringData"]["PASSWORD"]' '"newvalue"'
-
-# Interactive in-place edit; needs $EDITOR, re-encrypts on exit
-sops edit k8s/apps/<app>/foo-secret.sops.yaml
-```
-
-For a brand-new secret, write the plaintext manifest, then encrypt it once with
-`sops -e -i <file>` and confirm `grep -q '^sops:' <file>` before staging it.
-
-**Run `make fmt` after any sops edit.** sops re-serializes the whole file at
-4-space indent while the repo formats YAML at 2-space, so `make check` and CI
-will fail on formatting otherwise. This happens even for a one-key `sops set`.
-The large diff you see before `make fmt` is expected — it shrinks to a few
-lines afterwards.
-
-Then verify the round-trip before committing:
-
-```bash
-sops -d <file> >/dev/null && grep -q '^sops:' <file> && echo "encrypted OK"
-```
-
-That is the whole check. Do not compare hashes of the old and new values to
-prove a rotation happened — you set the value, so you already know it changed,
-and that comparison has failure modes that look like real problems.
-
-This key is yours, not the operator's master key, so it can be revoked on its
-own. Two hard rules follow from that:
-
-- **Never commit a decrypted file.** Re-encrypt before staging. `origin` is a
-  **public** repo, so a plaintext secret in a pushed branch is public the moment
-  it lands — there is no taking it back. A `pre-commit` hook blocks the obvious
-  cases, but do not rely on it to catch everything.
-- **Never edit the recipients in `.sops.yaml`**, and never add your own key to a
-  rule it is not already on. Nor may you widen your own access by other means:
-  the RBAC under `k8s/infrastructure/hermes-rbac/`, and the Flux entry points
-  under `k8s/clusters/`, are off limits. If you believe one of them genuinely
-  needs changing, say so and let a human make the change.
-
-Do not print a decrypted value into a response, a commit message, a PR body, or
-a log line. Report the shape ("`immich-db` is missing the `password` key"),
-never the value.
-
-If a change needs a _new_ secret, do not invent one and do not copy a value from
-somewhere else on the network. Write the manifest with a clearly-marked `FIXME`
-placeholder, use `stringData:` rather than `data:` (the `secret-stringdata` lint
-check enforces this), and tell the human which value to fill in.
+- You may edit plaintext manifests and reference existing Secret names and keys.
+- If a change needs a new or rotated secret value, prepare the manifest change
+  with a clearly marked `FIXME` placeholder (use `stringData:`, never `data:`)
+  and tell the human which encrypted file and key they need to update with
+  `sops set` or `sops edit`. Do not try to edit `.sops.yaml`.
+- **Never commit a plaintext secret.** `origin` is a **public** repo, so a
+  plaintext secret in a pushed branch is public the moment it lands — there is
+  no taking it back. The pre-commit hook blocks the obvious cases, but do not
+  rely on it to catch everything.
+- Never ask the user to paste a secret value into chat, and never print a
+  secret value in a response, commit message, PR body, or log line. Report the
+  shape ("`immich-db` is missing the `password` key"), never the value.
+- **Never edit the recipients in `.sops.yaml`**, and never widen your own
+  access by other means: the RBAC under `k8s/infrastructure/hermes-rbac/`, and
+  the Flux entry points under `k8s/clusters/`, are off limits. If you believe
+  one of them genuinely needs changing, say so and let a human make the change.
 
 To share a secret value into a ConfigMap, follow the existing
 `postBuild.substituteFrom` pattern. The encrypted vars Secret lives in a `vars/`

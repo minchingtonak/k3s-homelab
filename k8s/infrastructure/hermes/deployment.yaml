@@ -1,0 +1,157 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hermes-agent
+  namespace: hermes
+  labels:
+    app.kubernetes.io/name: hermes
+  annotations:
+    configmap.reloader.stakater.com/reload: hermes-config
+    secret.reloader.stakater.com/reload: hermes-secrets
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: hermes
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: hermes
+    spec:
+      serviceAccountName: hermes-readonly
+      automountServiceAccountToken: true
+      enableServiceLinks: false
+      securityContext:
+        fsGroup: 10000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: bootstrap
+          image: nousresearch/hermes-agent:v1.0.8@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0
+          command: ["/bin/bash", "/opt/hermes-bootstrap/bootstrap.sh"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+              add:
+                - CHOWN
+                - DAC_OVERRIDE
+                - FOWNER
+                - SETGID
+                - SETUID
+          env:
+            - name: HERMES_HOME
+              value: /opt/data
+            - name: HERMES_WORKSPACE
+              value: /workspace
+            - name: HERMES_BOOTSTRAP_DIR
+              value: /opt/hermes-bootstrap
+            - name: GH_CONFIG_DIR
+              value: /run/hermes-auth/gh
+            - name: GH_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: hermes-secrets
+                  key: GH_TOKEN
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          volumeMounts:
+            - name: state
+              mountPath: /opt/data
+            - name: workspace
+              mountPath: /workspace
+            - name: config
+              mountPath: /opt/hermes-bootstrap
+              readOnly: true
+            - name: auth
+              mountPath: /run/hermes-auth
+      containers:
+        - name: hermes
+          image: nousresearch/hermes-agent:v1.0.8@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0
+          args: ["gateway", "run"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+              add:
+                - CHOWN
+                - DAC_OVERRIDE
+                - FOWNER
+                - KILL
+                - SETGID
+                - SETUID
+          env:
+            - name: HERMES_HOME
+              value: /opt/data
+            - name: HERMES_WRITE_SAFE_ROOT
+              value: /opt/data:/workspace
+            - name: HERMES_GATEWAY_BOOTSTRAP_STATE
+              value: running
+            - name: HERMES_TIMEZONE
+              value: America/New_York
+            - name: TZ
+              value: America/New_York
+            - name: PYTHONPATH
+              value: /opt/data/pylibs
+            - name: PATH
+              value: /opt/data/bin:/opt/hermes/bin:/opt/hermes/.venv/bin:/opt/data/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+            - name: GH_CONFIG_DIR
+              value: /run/hermes-auth/gh
+            - name: OPENROUTER_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: hermes-secrets
+                  key: OPENROUTER_API_KEY
+            - name: DISCORD_BOT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: hermes-secrets
+                  key: DISCORD_BOT_TOKEN
+            - name: DISCORD_ALLOWED_USERS
+              value: "196093720460918785"
+            - name: DISCORD_ALLOWED_CHANNELS
+              value: "1527458870484664461"
+            - name: DISCORD_HOME_CHANNEL
+              value: "1527458870484664461"
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          volumeMounts:
+            - name: state
+              mountPath: /opt/data
+            - name: workspace
+              mountPath: /workspace
+            - name: config
+              mountPath: /etc/profile.d/zz-hermes-tools.sh
+              subPath: profile-hermes-tools.sh
+              readOnly: true
+            - name: auth
+              mountPath: /run/hermes-auth
+      volumes:
+        - name: state
+          persistentVolumeClaim:
+            claimName: hermes-state
+        - name: workspace
+          persistentVolumeClaim:
+            claimName: hermes-workspace
+        - name: config
+          configMap:
+            name: hermes-config
+            defaultMode: 0644
+        - name: auth
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Mi

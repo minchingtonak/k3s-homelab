@@ -1,0 +1,23 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/aquaproj/aqua/main/json-schema/aqua-yaml.json
+#
+# Agent-only CLI tools for the in-cluster Hermes agent. Tools CI also runs
+# (dprint, gitleaks, uv, sops, kubectl, flux) deliberately stay in the repo's
+# root aqua.yaml; the bootstrap init container runs `aqua cp -a` from inside
+# the checkout, so aqua reads both files and the agent's versions match CI's by
+# construction.
+registries:
+  - type: standard
+    ref: v4.602.0 # renovate: depName=aquaproj/aqua-registry
+
+packages:
+  # Inspecting HelmReleases (`helm template`, `helm get`). Never install/upgrade:
+  # Flux owns releases.
+  - name: helm/helm@v4.2.3
+
+  # Pull requests: every maintenance change goes through a PR.
+  - name: cli/cli@v2.97.0
+
+  # Parsing kubectl/flux JSON and YAML output.
+  - name: jqlang/jq@jq-1.8.2
+  - name: mikefarah/yq@v4.53.3
