@@ -140,8 +140,12 @@ re-key.
   `bash -n`; any failure falls back to the original command. `hooks_auto_accept`
   is enabled because this is the only configured hook and the gateway has no
   TTY to approve it.
-- Toolsets are trimmed to terminal, file, web, skills, todo, memory and
-  session_search. Browser, image generation, TTS, vision and cron are disabled.
+- Toolsets are trimmed to terminal, file, web, skills, todo, memory,
+  session_search and delegation. Browser, image generation, TTS, vision and cron
+  are disabled. Delegation uses Hermes defaults: batches of up to 10 concurrent
+  child agents, one spawn depth (children are leaves), parent model/provider
+  inherited, and gateway `auto` mode (background child execution with results
+  delivered back to the chat).
 - Dangerous-command approvals are `manual`, unattended/cron/single-query modes
   are `deny`, and `skills.creation_nudge_interval` is `0`. Do not enable YOLO.
 - `approvals.timeout` and `approvals.discord_prompt_timeout` are both set to

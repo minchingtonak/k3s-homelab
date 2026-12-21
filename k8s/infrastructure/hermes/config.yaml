@@ -52,3 +52,4 @@ platform_toolsets:
     - todo
     - memory
     - session_search
+    - delegation
