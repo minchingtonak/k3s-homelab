@@ -138,6 +138,9 @@ spec:
               mountPath: /etc/profile.d/zz-hermes-tools.sh
               subPath: profile-hermes-tools.sh
               readOnly: true
+            - name: hooks
+              mountPath: /opt/hermes-hooks
+              readOnly: true
             - name: auth
               mountPath: /run/hermes-auth
       volumes:
@@ -148,6 +151,10 @@ spec:
           persistentVolumeClaim:
             claimName: hermes-workspace
         - name: config
+          configMap:
+            name: hermes-config
+            defaultMode: 0644
+        - name: hooks
           configMap:
             name: hermes-config
             defaultMode: 0644

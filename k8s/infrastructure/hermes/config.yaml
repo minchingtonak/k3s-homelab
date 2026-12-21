@@ -7,6 +7,17 @@ model:
 agent:
   max_turns: 150
   reasoning_effort: medium
+display:
+  platforms:
+    discord:
+      tool_progress: verbose
+      tool_preview_length: 200
+hooks_auto_accept: true
+hooks:
+  pre_tool_call:
+    - matcher: "^terminal$"
+      command: "/usr/local/bin/node /opt/hermes-hooks/bash-pretty-hook.mjs"
+      timeout: 5
 terminal:
   backend: local
   cwd: /workspace/k3s-homelab

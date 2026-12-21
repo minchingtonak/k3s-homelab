@@ -16,6 +16,8 @@ configMapGenerator:
       - agent-aqua.yaml=agent/aqua.yaml
       - bootstrap.sh
       - profile-hermes-tools.sh
+      - bash-pretty.ts=hooks/bash-pretty.ts
+      - bash-pretty-hook.mjs=hooks/bash-pretty-hook.mjs
 # Keep Flux postBuild substitution away from generated ConfigMaps: the scripts
 # and config contain shell/YAML syntax with braces. Hash suffix disabled so the
 # Deployment's reloader annotations keep pointing at the stable name.

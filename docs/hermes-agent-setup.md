@@ -127,6 +127,19 @@ re-key.
   privileged intents, fix that portal setting.
 - Model: OpenRouter `deepseek/deepseek-v4.1-flash-1214` via
   `OPENROUTER_API_KEY`. Model settings live in `config.yaml`.
+- Command readability: `display.platforms.discord` uses `tool_progress: verbose`
+  with `tool_preview_length: 200`, so terminal commands are shown in full
+  instead of the default 40-character single-line preview (`tool_preview_length`
+  caps only the JSON args of non-terminal tools). The `pre_tool_call` shell hook
+  `hooks/bash-pretty-hook.mjs` runs the bash-pretty formatter from
+  `hooks/bash-pretty.ts` on `terminal` commands: it splits pipes and compound
+  statements onto indented lines and indents control-flow blocks. Because the
+  hook rewrites the command argument before execution, the formatted text is
+  both displayed and executed. Heredocs, comments and explicit line
+  continuations are left untouched, and every candidate is checked with
+  `bash -n`; any failure falls back to the original command. `hooks_auto_accept`
+  is enabled because this is the only configured hook and the gateway has no
+  TTY to approve it.
 - Toolsets are trimmed to terminal, file, web, skills, todo, memory and
   session_search. Browser, image generation, TTS, vision and cron are disabled.
 - Dangerous-command approvals are `manual`, unattended/cron/single-query modes
