@@ -26,7 +26,8 @@ web:
   search_backend: ddgs
 approvals:
   mode: manual
-  timeout: 600
+  timeout: 31536000
+  discord_prompt_timeout: 31536000
   cron_mode: deny
   single_query_mode: deny
   unattended_mode: deny

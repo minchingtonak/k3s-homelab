@@ -144,6 +144,10 @@ re-key.
   session_search. Browser, image generation, TTS, vision and cron are disabled.
 - Dangerous-command approvals are `manual`, unattended/cron/single-query modes
   are `deny`, and `skills.creation_nudge_interval` is `0`. Do not enable YOLO.
+- `approvals.timeout` and `approvals.discord_prompt_timeout` are both set to
+  `31536000` seconds (365 days) — Hermes clamps both to this platform-safe
+  maximum, so approval prompts effectively never expire. Pending approvals live
+  in gateway memory and are lost if the pod restarts while waiting.
 
 ## Access model
 
