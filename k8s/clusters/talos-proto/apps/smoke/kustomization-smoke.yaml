@@ -1,0 +1,17 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: talos-proto-smoke
+  namespace: flux-system
+spec:
+  interval: 5m
+  retryInterval: 1m
+  dependsOn:
+    - name: flux-operator
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: k8s/apps/talos-proto-smoke
+  prune: true
+  wait: true
+  timeout: 5m

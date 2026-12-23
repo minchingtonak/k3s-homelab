@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: smoke
+  namespace: talos-proto-smoke
+  labels:
+    app.kubernetes.io/name: talos-proto-smoke
+  annotations:
+    gatus.home-operations.com/enabled: "false"
+spec:
+  selector:
+    app.kubernetes.io/name: talos-proto-smoke
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      protocol: TCP
