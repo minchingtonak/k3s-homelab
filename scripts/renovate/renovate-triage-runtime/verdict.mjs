@@ -103,19 +103,22 @@ if (mode === 'prepare') {
   if (!verdict || typeof verdict !== 'object' || Array.isArray(verdict)) {
     fail('verdict is not an object');
   }
-  const expectedKeys = ['evidence', 'head_sha', 'pr', 'reason', 'schema_version', 'verdict'];
-  if (JSON.stringify(Object.keys(verdict).sort()) !== JSON.stringify(expectedKeys)) {
-    fail(`verdict keys must be exactly ${expectedKeys.join(',')}`);
-  }
-  if (verdict.schema_version !== 1) fail('unsupported schema_version');
+  if (verdict.schema_version !== 2) fail('unsupported schema_version');
   if (verdict.pr !== input.number || verdict.head_sha !== input.head_sha) {
     fail('verdict PR/head does not match its input');
   }
   if (!['merge-now', 'read-first', 'hold'].includes(verdict.verdict)) {
     fail('invalid verdict bucket');
   }
+  const baseKeys = ['evidence', 'head_sha', 'pr', 'reason', 'schema_version', 'verdict'];
+  const expectedKeys = verdict.verdict === 'hold'
+    ? [...baseKeys, 'unblock_detail', 'unblock_kind'].sort()
+    : baseKeys;
+  if (JSON.stringify(Object.keys(verdict).sort()) !== JSON.stringify(expectedKeys)) {
+    fail(`verdict keys must be exactly ${expectedKeys.join(',')}`);
+  }
   const normalized = {
-    schema_version: 1,
+    schema_version: 2,
     pr: verdict.pr,
     head_sha: verdict.head_sha,
     verdict: verdict.verdict,
@@ -128,6 +131,17 @@ if (mode === 'prepare') {
   normalized.evidence = normalized.evidence.map((entry, index) =>
     checkedText(entry, `evidence[${index}]`, 300)
   );
+  if (verdict.verdict === 'hold') {
+    if (
+      !['repo-change', 'upstream', 'live-state', 'decision', 'not-worth'].includes(
+        verdict.unblock_kind,
+      )
+    ) {
+      fail('invalid unblock_kind');
+    }
+    normalized.unblock_kind = verdict.unblock_kind;
+    normalized.unblock_detail = checkedText(verdict.unblock_detail, 'unblock_detail', 400);
+  }
   writeFileSync(outputPath, `${JSON.stringify(normalized, null, 2)}\n`, { mode: 0o600 });
 } else {
   fail('usage: verdict.mjs prepare|extract ...');

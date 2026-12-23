@@ -116,13 +116,32 @@ unclear.
 `floor=read-first` forbids `merge-now`; `floor=hold` requires `hold`. If you are unsure, choose the more cautious bucket
 and say why in the evidence. Security updates go in the normal risk bucket but identify the vulnerability in the evidence.
 
+## Hold classification: what would unblock it
+
+Every `hold` verdict must also classify what kind of action would remove the hold. Use exactly one `unblock_kind` and one
+`unblock_detail` (at most 400 characters). Omit both keys for `merge-now` and `read-first`.
+
+- **repo-change** — a change in this repository would unblock it: a values/manifest/CRD/RBAC/companion/workflow update
+  that can be made here (name the file or key when known).
+- **upstream** — blocked on an upstream project: a regression or security fix, a new release, or a chart change must land
+  first; recheck or retarget when available.
+- **live-state** — blocked on current cluster/host state or a manual operational step before merging (data migration,
+  drain, backup/snapshot, provisioning).
+- **decision** — requires an operator decision or judgment: accept the residual risk, stay pinned, defer the update, or
+  remove a manual `hold`/`do-not-merge` label. If the hold comes from a human label, use this class and say so.
+- **not-worth** — the blocker is confirmed and unblocking it is not worth the cost or risk (for example it would drop a
+  feature this repository relies on or force an unsupported migration); recommend closing or dropping the update.
+
+`unblock_detail` must be concrete and actionable, not a restatement of `reason`: name the change, decision, release, or
+step. If the hold is not resolvable, say why with the matching `unblock_kind`.
+
 ## Return only this JSON
 
-Return one JSON object with no Markdown fence and no surrounding prose:
+Return one JSON object with no Markdown fence and no surrounding prose. The base object is:
 
 ```json
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "pr": 123,
   "head_sha": "the exact 40-character input head SHA",
   "verdict": "merge-now | read-first | hold",
@@ -133,8 +152,18 @@ Return one JSON object with no Markdown fence and no surrounding prose:
 }
 ```
 
-`pr` and `head_sha` must exactly match the input. The 400/300-character limits are **hard limits**, not targets:
-reason must be at most 400 characters and every evidence item at most 300. Use one concise sentence per evidence item and
-at most four items; longer output fails validation and wastes the run. Cite a changed file, release-note fact, CI result,
-or research result in each evidence item. Keep **merge-now** concise. Spend the available text on **read-first** and
-**hold**. If notes are missing, say so explicitly rather than guessing.
+For `hold` only, add exactly these two keys (the schema rejects them on other verdicts):
+
+```json
+{
+  "unblock_kind": "repo-change | upstream | live-state | decision | not-worth",
+  "unblock_detail": "one concrete sentence, at most 400 characters"
+}
+```
+
+`pr` and `head_sha` must exactly match the input. The keys must be exact: six keys for `merge-now`/`read-first`, eight
+for `hold`. The 400/300-character limits are **hard limits**, not targets: reason and `unblock_detail` must be at most
+400 characters and every evidence item at most 300. Use one concise sentence per evidence item and at most four items;
+longer output fails validation and wastes the run. Cite a changed file, release-note fact, CI result, or research result
+in each evidence item. Keep **merge-now** concise. Spend the available text on **read-first** and **hold**. If notes are
+missing, say so explicitly rather than guessing.

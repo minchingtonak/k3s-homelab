@@ -13,7 +13,7 @@ fi
 FORCE="${FORCE:-false}"
 MAX_PRS="${MAX_PRS:-100}"
 # Bump when docs/renovate-triage*.md, the deterministic floor, or cache semantics change.
-POLICY_VERSION=2
+POLICY_VERSION=3
 NON_MERGE_CACHE_TTL="${NON_MERGE_CACHE_TTL:-604800}"
 WORK="${DAG_RUN_WORK_DIR:-$PWD}"
 ARTIFACTS="${DAG_RUN_ARTIFACTS_DIR:-${WORK}/artifacts}"
@@ -86,13 +86,23 @@ while IFS= read -r repository; do
 
     # Only a current-policy marker from this GitHub identity at the same PR/head skips triage.
     marker="$(jq -c --arg actor "$actor" --argjson policy_version "$POLICY_VERSION" '
+      def unblock_kind_ok:
+        . == "repo-change" or . == "upstream" or . == "live-state" or
+        . == "decision" or . == "not-worth";
       def valid:
-        .schema_version == 1 and
+        .schema_version == 2 and
         (.policy_version == $policy_version) and
         (.evaluated_at | type == "number" and . > 0) and
         (.pr | type == "number") and
         (.head_sha | type == "string" and test("^[0-9a-f]{40}$")) and
-        (.verdict == "merge-now" or .verdict == "read-first" or .verdict == "hold");
+        (.verdict == "merge-now" or .verdict == "read-first" or .verdict == "hold") and
+        (if .verdict == "hold" then
+           (.unblock_kind | type) == "string" and
+           (.unblock_kind | unblock_kind_ok) and
+           (.unblock_detail | type) == "string" and
+           (.unblock_detail | length) > 0 and
+           (.unblock_detail | length) <= 400
+         else true end);
       [.[] | select(.user.login == $actor) | .body
         | capture("^<!-- renovate-triage:(?<data>[A-Za-z0-9+/=]+) -->")?
         | .data | @base64d | fromjson? | select(valid)] | last // empty

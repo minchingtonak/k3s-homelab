@@ -80,8 +80,21 @@ while IFS= read -r result; do
   number="$(jq -r '.number' <<<"$item")"
 
   if ! jq -e '
-    (keys_unsorted | sort) == ["evidence", "head_sha", "pr", "reason", "schema_version", "verdict"] and
-    .schema_version == 1 and (.pr | type == "number" and . > 0 and floor == .) and
+    def base_keys: ["evidence", "head_sha", "pr", "reason", "schema_version", "verdict"];
+    def unblock_kind_ok:
+      . == "repo-change" or . == "upstream" or . == "live-state" or
+      . == "decision" or . == "not-worth";
+    (if .verdict == "hold" then
+       (keys_unsorted | sort) == ((base_keys + ["unblock_detail", "unblock_kind"]) | sort) and
+       (.unblock_kind | type) == "string" and
+       (.unblock_kind | unblock_kind_ok) and
+       (.unblock_detail | type) == "string" and
+       (.unblock_detail | length) > 0 and
+       (.unblock_detail | length) <= 400
+     else
+       (keys_unsorted | sort) == (base_keys | sort)
+     end) and
+    .schema_version == 2 and (.pr | type == "number" and . > 0 and floor == .) and
     (.head_sha | type == "string" and test("^[0-9a-f]{40}$")) and
     (.verdict == "merge-now" or .verdict == "read-first" or .verdict == "hold") and
     (.reason | type == "string" and length > 0 and length <= 400) and
@@ -103,11 +116,19 @@ while IFS= read -r result; do
   fi
 
   # The model can escalate the floor, never lower it.
-  effective="$(jq -r --argjson item "$item" '
+  jq --argjson item "$item" '
     def rank: if . == "merge-now" then 0 elif . == "read-first" then 1 else 2 end;
-    if (.verdict | rank) >= ($item.floor | rank) then .verdict else $item.floor end
-  ' "$WORK/verdict-current.json")"
-  jq --arg effective "$effective" '.verdict = $effective' "$WORK/verdict-current.json" >"$WORK/verdict-effective.json"
+    if (.verdict | rank) >= ($item.floor | rank) then .
+    else
+      .verdict = $item.floor
+      | if .verdict == "hold" and (has("unblock_kind") | not) then
+          .unblock_kind = "decision"
+          | .unblock_detail = "Operator hold/do-not-merge label is set; confirm the blocker or remove the label."
+        else . end
+    end
+  ' "$WORK/verdict-current.json" >"$WORK/verdict-effective.json"
+  effective="$(jq -r '.verdict' "$WORK/verdict-effective.json")"
+  unblock_kind="$(jq -r '.unblock_kind // empty' "$WORK/verdict-effective.json")"
 
   if ! api GET "/repos/${repo}/pulls/${number}" >"$WORK/live-pr-${repo_slug}-${number}.json"; then
     jq -cn --arg repo "$repo" --argjson number "$number" \
@@ -128,20 +149,24 @@ while IFS= read -r result; do
 
   policy_version="$(jq -er '.policy_version' <<<"$item")"
   evaluated_at="$(date +%s)"
-  marker_payload="$(jq -c --argjson policy_version "$policy_version" --argjson evaluated_at "$evaluated_at" \
-    '{schema_version, pr, head_sha, verdict, policy_version: $policy_version, evaluated_at: $evaluated_at}' \
-    "$WORK/verdict-effective.json" | base64 -w0)"
+  marker_payload="$(jq -c --argjson policy_version "$policy_version" --argjson evaluated_at "$evaluated_at" '
+    {schema_version, pr, head_sha, verdict, policy_version: $policy_version, evaluated_at: $evaluated_at}
+    + (if .verdict == "hold" then {unblock_kind, unblock_detail} else {} end)
+  ' "$WORK/verdict-effective.json" | base64 -w0)"
   jq -r --arg marker "$marker_payload" '
     def clean: gsub("@"; "@\u200b");
     "<!-- renovate-triage:\($marker) -->\n" +
     "**Renovate triage: \(.verdict)** — \(.reason | clean)\n\n" +
     (.evidence | map("- \(clean)") | join("\n")) +
+    (if .verdict == "hold" then
+       "\n\n**Unblock (\(.unblock_kind)):** \(.unblock_detail | clean)"
+     else "" end) +
     "\n\n<sub>Head `\(.head_sha)`.</sub>"
   ' "$WORK/verdict-effective.json" >"$WORK/comment-${repo_slug}-${number}.md"
 
   if [[ "$DRY_RUN" == "true" ]]; then
-    jq -cn --arg repo "$repo" --argjson number "$number" --arg verdict "$effective" \
-      '{repo: $repo, pr: $number, verdict: $verdict, dry_run: true}' >>"$WORK/published.ndjson"
+    jq -cn --arg repo "$repo" --argjson number "$number" --arg verdict "$effective" --arg unblock_kind "$unblock_kind" \
+      '{repo: $repo, pr: $number, verdict: $verdict, dry_run: true} + (if $unblock_kind != "" then {unblock_kind: $unblock_kind} else {} end)' >>"$WORK/published.ndjson"
     continue
   fi
 
@@ -159,8 +184,8 @@ while IFS= read -r result; do
     ((publish_failures += 1))
     continue
   fi
-  jq -cn --arg repo "$repo" --argjson number "$number" --arg verdict "$effective" \
-    '{repo: $repo, pr: $number, verdict: $verdict, dry_run: false}' >>"$WORK/published.ndjson"
+  jq -cn --arg repo "$repo" --argjson number "$number" --arg verdict "$effective" --arg unblock_kind "$unblock_kind" \
+    '{repo: $repo, pr: $number, verdict: $verdict, dry_run: false} + (if $unblock_kind != "" then {unblock_kind: $unblock_kind} else {} end)' >>"$WORK/published.ndjson"
 done < <(jq -c '
   .results // [] | to_entries[] |
   .key as $index |
@@ -224,7 +249,7 @@ jq -n \
   jq -r '.repositories[] | "- `\(.repo)`: \(.open_renovate_prs) open, \(.cached) cached, \(.queued) queued, \(.deferred) deferred"' \
     "$COLLECTION_FILE"
   printf '\n## Classified\n\n'
-  jq -sr '.[] | "- `\(.repo)` #\(.pr): **\(.verdict)**\(if .dry_run then " (dry run)" else "" end)"' "$WORK/published.ndjson"
+  jq -sr '.[] | "- `\(.repo)` #\(.pr): **\(.verdict)**\(if .unblock_kind then " (unblock: \(.unblock_kind))" else "" end)\(if .dry_run then " (dry run)" else "" end)"' "$WORK/published.ndjson"
   printf '\n## Errors and stale results\n\n'
   jq -sr 'if length == 0 then "None." else .[] | "- \(if .repo then "`\(.repo)` " else "" end)#\(.pr // "?"): \(.error)" end' "$WORK/errors.ndjson"
   printf '\nNo pull request was merged.\n'

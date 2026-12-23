@@ -166,7 +166,7 @@ jq -n --arg patch '@@ -1,4 +1,4 @@
 make_marker() {
   jq -cn --argjson pr "$1" --arg sha "$2" --arg verdict "$3" --argjson policy_version "$4" \
     --argjson evaluated_at "$5" '{
-      schema_version: 1, pr: $pr, head_sha: $sha, verdict: $verdict,
+      schema_version: 2, pr: $pr, head_sha: $sha, verdict: $verdict,
       policy_version: $policy_version, evaluated_at: $evaluated_at
     }' | base64 -w0
 }
@@ -175,13 +175,13 @@ write_marker_comment() {
   jq -n --arg marker "$marker" '[{user: {login: "triage-publisher"}, body: ("<!-- renovate-triage:" + $marker + " -->\ncached")}]' >"$path"
 }
 write_marker_comment "$FIXTURES/comments-minchingtonak-k3s-homelab-990.json" \
-  "$(make_marker 990 "$K3S_CACHED_SHA" read-first 2 "$NOW_EPOCH")"
+  "$(make_marker 990 "$K3S_CACHED_SHA" read-first 3 "$NOW_EPOCH")"
 write_marker_comment "$FIXTURES/comments-minchingtonak-k3s-homelab-994.json" \
-  "$(jq -cn --arg sha "$K3S_OLD_CACHE_SHA" '{schema_version: 1, pr: 994, head_sha: $sha, verdict: "read-first"}' | base64 -w0)"
+  "$(jq -cn --arg sha "$K3S_OLD_CACHE_SHA" '{schema_version: 2, pr: 994, head_sha: $sha, verdict: "read-first"}' | base64 -w0)"
 write_marker_comment "$FIXTURES/comments-minchingtonak-k3s-homelab-995.json" \
-  "$(make_marker 995 "$K3S_EXPIRED_SHA" read-first 2 "$EXPIRED_EPOCH")"
+  "$(make_marker 995 "$K3S_EXPIRED_SHA" read-first 3 "$EXPIRED_EPOCH")"
 write_marker_comment "$FIXTURES/comments-minchingtonak-k3s-homelab-996.json" \
-  "$(make_marker 996 "$K3S_HOLD_SHA" merge-now 2 "$NOW_EPOCH")"
+  "$(make_marker 996 "$K3S_HOLD_SHA" merge-now 3 "$NOW_EPOCH")"
 for key in minchingtonak-k3s-homelab-991 minchingtonak-k3s-homelab-992 \
   minchingtonak-HaC-990 minchingtonak-HaC-816 minchingtonak-HaC-104 minchingtonak-HaC-798 \
   minchingtonak-HaC-825 minchingtonak-HaC-826 minchingtonak-HaC-827 \
@@ -263,7 +263,7 @@ done
 jq -c '{results: [.[] as $item | {
   status: "succeeded",
   outputValues: {verdict: {
-    schema_version: 1,
+    schema_version: 2,
     pr: $item.number,
     head_sha: $item.head_sha,
     verdict: "merge-now",
@@ -290,7 +290,7 @@ jq -e '.published[] | select(.repo == "minchingtonak/HaC" and .pr == 827) | .ver
   "$ARTIFACTS/published.json" >/dev/null
 jq -e '.published[] | select(.repo == "minchingtonak/k3s-homelab" and .pr == 992) | .verdict == "merge-now"' \
   "$ARTIFACTS/published.json" >/dev/null
-jq -e '.published[] | select(.repo == "minchingtonak/k3s-homelab" and .pr == 996) | .verdict == "hold"' \
+jq -e '.published[] | select(.repo == "minchingtonak/k3s-homelab" and .pr == 996) | .verdict == "hold" and .unblock_kind == "decision"' \
   "$ARTIFACTS/published.json" >/dev/null
 jq -e '.published[] | select(.repo == "minchingtonak/PaC" and .pr == 109) | .verdict == "read-first"' \
   "$ARTIFACTS/published.json" >/dev/null
@@ -308,9 +308,17 @@ encoded="${marker_line#<!-- renovate-triage:}"
 encoded="${encoded%% -->*}"
 printf '%s' "$encoded" | base64 -d | jq -e '
   (keys_unsorted | sort) == ["evaluated_at", "head_sha", "policy_version", "pr", "schema_version", "verdict"] and
-  .schema_version == 1 and .pr == 990 and .policy_version == 2 and
+  .schema_version == 2 and .pr == 990 and .policy_version == 3 and
   (.evaluated_at | type == "number" and . > 0)
 ' >/dev/null
+marker_line="$(head -n 1 "$WORK/comment-minchingtonak-k3s-homelab-996.md")"
+encoded="${marker_line#<!-- renovate-triage:}"
+encoded="${encoded%% -->*}"
+printf '%s' "$encoded" | base64 -d | jq -e '
+  .verdict == "hold" and .unblock_kind == "decision" and
+  (.unblock_detail | type == "string" and length > 0)
+' >/dev/null
+grep -F '**Unblock (decision):**' "$WORK/comment-minchingtonak-k3s-homelab-996.md" >/dev/null
 
 # The bounded agent input retains repository identity but not its ServiceAccount.
 jq -c '.[] | select(.repo == "minchingtonak/HaC" and .number == 990)' "$WORK/triage-items.json" >"$TMP/metadata.json"
@@ -319,8 +327,90 @@ node "$ROOT/scripts/renovate/renovate-triage-runtime/verdict.mjs" prepare \
   "$FIXTURES/files-minchingtonak-HaC-990.json" "$TMP/agent-input.json"
 jq -e '
   .repo == "minchingtonak/HaC" and .base == "main" and .profile == "hac" and
-  .policy_version == 2 and (has("service_account") | not)
+  .policy_version == 3 and (has("service_account") | not)
 ' "$TMP/agent-input.json" >/dev/null
+
+# A model-supplied hold keeps its unblock classification in marker and comment.
+HOLD_WORK="$TMP/hold-work"
+HOLD_ARTIFACTS="$TMP/hold-artifacts"
+mkdir -p "$HOLD_WORK" "$HOLD_ARTIFACTS"
+jq -c '[.[] | select(.repo == "minchingtonak/k3s-homelab" and .number == 996)]' \
+  "$WORK/triage-items.json" >"$HOLD_WORK/triage-items.json"
+jq '{repositories: [.repositories[] | select(.repo == "minchingtonak/k3s-homelab")],
+     open_renovate_prs: 1, queued: [], cached: [], deferred: []}' \
+  "$ARTIFACTS/collection.json" >"$HOLD_ARTIFACTS/collection.json"
+jq -cn --slurpfile items "$HOLD_WORK/triage-items.json" '{
+  results: [{
+    status: "succeeded",
+    outputValues: {verdict: {
+      schema_version: 2,
+      pr: $items[0][0].number,
+      head_sha: $items[0][0].head_sha,
+      verdict: "hold",
+      reason: "Upstream regression breaks this deployment.",
+      evidence: ["Upstream issue #1 reports the regression."],
+      unblock_kind: "repo-change",
+      unblock_detail: "Set the compatibility flag in the app values before merging."
+    }}
+  }]
+}' >"$TMP/hold-results.json"
+PATH="$MOCK_BIN:$PATH" GH_TOKEN=test-token \
+  DAG_RUN_WORK_DIR="$HOLD_WORK" DAG_RUN_ARTIFACTS_DIR="$HOLD_ARTIFACTS" \
+  RESULTS_FILE="$TMP/hold-results.json" DRY_RUN=false \
+  bash "$ROOT/k8s/apps/dagu/scripts/renovate_triage_publish.sh" >"$TMP/hold-publisher.out"
+jq -e '.published | length == 1 and .[0].verdict == "hold" and .[0].unblock_kind == "repo-change"' \
+  "$HOLD_ARTIFACTS/published.json" >/dev/null
+marker_line="$(head -n 1 "$HOLD_WORK/comment-minchingtonak-k3s-homelab-996.md")"
+encoded="${marker_line#<!-- renovate-triage:}"
+encoded="${encoded%% -->*}"
+printf '%s' "$encoded" | base64 -d | jq -e '
+  .verdict == "hold" and .unblock_kind == "repo-change" and
+  .unblock_detail == "Set the compatibility flag in the app values before merging." and
+  .schema_version == 2 and .policy_version == 3
+' >/dev/null
+grep -F '**Unblock (repo-change):** Set the compatibility flag' \
+  "$HOLD_WORK/comment-minchingtonak-k3s-homelab-996.md" >/dev/null
+
+# verdict.mjs requires unblock fields on hold and rejects them on other verdicts.
+jq -cn --slurpfile input "$TMP/agent-input.json" '
+  {type: "agent_settled"},
+  ({type: "message_end", message: {role: "assistant", content: [{
+     type: "text",
+     text: ({
+       schema_version: 2, pr: $input[0].number, head_sha: $input[0].head_sha,
+       verdict: "hold", reason: "Upstream regression.",
+       evidence: ["Upstream issue #1 reports the regression."],
+       unblock_kind: "upstream", unblock_detail: "Wait for the fixed upstream release."
+     } | tojson)
+  }]}})
+' >"$TMP/hold-events.jsonl"
+node "$ROOT/scripts/renovate/renovate-triage-runtime/verdict.mjs" extract \
+  "$TMP/hold-events.jsonl" "$TMP/agent-input.json" "$TMP/hold-verdict.json"
+jq -e '.schema_version == 2 and .verdict == "hold" and .unblock_kind == "upstream" and
+  .unblock_detail == "Wait for the fixed upstream release."' "$TMP/hold-verdict.json" >/dev/null
+for bad in extra missing; do
+  if [[ "$bad" == extra ]]; then
+    jq -cn --slurpfile input "$TMP/agent-input.json" '
+      {type: "agent_settled"},
+      ({type: "message_end", message: {role: "assistant", content: [{type: "text",
+        text: ({schema_version: 2, pr: $input[0].number, head_sha: $input[0].head_sha,
+          verdict: "read-first", reason: "Needs a closer look.", evidence: ["Mock evidence."],
+          unblock_kind: "upstream", unblock_detail: "Wait."} | tojson)}]}})
+    ' >"$TMP/bad-events.jsonl"
+  else
+    jq -cn --slurpfile input "$TMP/agent-input.json" '
+      {type: "agent_settled"},
+      ({type: "message_end", message: {role: "assistant", content: [{type: "text",
+        text: ({schema_version: 2, pr: $input[0].number, head_sha: $input[0].head_sha,
+          verdict: "hold", reason: "Upstream regression.", evidence: ["Mock evidence."]} | tojson)}]}})
+    ' >"$TMP/bad-events.jsonl"
+  fi
+  if node "$ROOT/scripts/renovate/renovate-triage-runtime/verdict.mjs" extract \
+    "$TMP/bad-events.jsonl" "$TMP/agent-input.json" "$TMP/bad-verdict.json" >/dev/null 2>&1; then
+    printf 'verdict.mjs accepted an invalid %s hold/unblock shape\n' "$bad" >&2
+    exit 1
+  fi
+done
 
 # Empty fanout logs must fall back to the empty result object.
 EMPTY_WORK="$TMP/empty-work"

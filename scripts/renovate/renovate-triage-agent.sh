@@ -203,7 +203,12 @@ usage_json="$(jq -cs --argjson latency "$pi_latency" '
 verdict_json="$(jq -c . "$WORK/verdict.json")"
 verdict_bucket="$(jq -er '.verdict' "$WORK/verdict.json")"
 verdict_reason="$(jq -er '.reason' "$WORK/verdict.json" | tr '\r\n\t' '   ' | sed 's/[[:space:]]*$//')"
-log "verdict=${verdict_bucket} pr=${number} reason=${verdict_reason:0:300}"
+if [[ "$verdict_bucket" == "hold" ]]; then
+  verdict_unblock="$(jq -er '.unblock_kind' "$WORK/verdict.json")"
+  log "verdict=${verdict_bucket} unblock=${verdict_unblock} pr=${number} reason=${verdict_reason:0:300}"
+else
+  log "verdict=${verdict_bucket} pr=${number} reason=${verdict_reason:0:300}"
+fi
 phase_ok
 
 printf 'PI_USAGE=%s\n' "$usage_json"
