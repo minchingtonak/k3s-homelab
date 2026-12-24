@@ -22,6 +22,7 @@ spec:
   scaleTargetRef:
     name: paperless-ngx
   minReplicaCount: 0
+  cooldownPeriod: 3600
   triggers:
     - type: external-push
       metadata:
