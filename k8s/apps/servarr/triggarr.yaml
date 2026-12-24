@@ -36,7 +36,7 @@ spec:
         fsGroup: 100000
       containers:
         - name: triggarr
-          image: ghcr.io/thejuran/triggarr:v2.11.1@sha256:3218b4b71ffdaea6902fcb37c728e4be37d4be91111ac37c3df34670e0ead50c
+          image: ghcr.io/thejuran/triggarr:v2.14.0@sha256:751628af7e2bdb5422a1da75d6ecb62289057ee8159bf01157e52d0bfd2c46fe
           # copy read-only secret to writable /config dir, then hand off to the real entrypoint
           command: ["/bin/sh", "-c"]
           args: [
