@@ -25,7 +25,7 @@ jobs:
     runs-on: docker
     timeout-minutes: 30
     container:
-      image: docker.io/library/docker:29.1.2-cli@sha256:d525718bb067b852a3a33c49485e5f5ac412be1e6e76f7551bdc202d5a889f85
+      image: docker.io/library/docker:29.10.2-cli@sha256:cc8dfc3346c62e18fef4a763004e6a4a09edbe23c2796b5a531bc416fea27439
     steps:
       - name: Install build tools
         run: apk add --no-cache bash curl git jq nodejs
