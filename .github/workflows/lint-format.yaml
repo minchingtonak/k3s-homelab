@@ -29,7 +29,7 @@ jobs:
       - name: Install aqua
         uses: aquaproj/aqua-installer@966f80266c2191b1b85ff936343ebb7b6d5b9ac1 # v4.2.1
         with:
-          aqua_version: v2.66.1 # renovate: depName=aquaproj/aqua
+          aqua_version: v2.66.2 # renovate: depName=aquaproj/aqua
 
       - name: Run lint-k8s
         run: make lint
@@ -46,7 +46,7 @@ jobs:
       - name: Install aqua
         uses: aquaproj/aqua-installer@966f80266c2191b1b85ff936343ebb7b6d5b9ac1 # v4.2.1
         with:
-          aqua_version: v2.66.1 # renovate: depName=aquaproj/aqua
+          aqua_version: v2.66.2 # renovate: depName=aquaproj/aqua
 
       - name: Run yamllint
         run: make lint-yaml
@@ -63,7 +63,7 @@ jobs:
       - name: Install aqua
         uses: aquaproj/aqua-installer@966f80266c2191b1b85ff936343ebb7b6d5b9ac1 # v4.2.1
         with:
-          aqua_version: v2.66.1 # renovate: depName=aquaproj/aqua
+          aqua_version: v2.66.2 # renovate: depName=aquaproj/aqua
 
       - name: Run dprint check
         run: make check-fmt
