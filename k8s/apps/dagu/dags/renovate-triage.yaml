@@ -170,7 +170,7 @@ steps:
               key: GITHUB_READ_TOKEN
       volumes:
         - name: work
-          empty_dir: { size_limit: 1Gi }
+          empty_dir: { size_limit: 5Gi }
         - name: tmp
           empty_dir: { medium: Memory, size_limit: 256Mi }
       volume_mounts:

@@ -48,12 +48,20 @@ on_exit() {
   if ((status != 0)) && ((ERROR_REPORTED == 0)); then
     log "FAILED phase=${PHASE} exit=${status} elapsed=$((SECONDS - STARTED))s"
   fi
+  cleanup_artifacts
 }
 
 on_term() {
   ERROR_REPORTED=1
   log "TERMINATED signal=TERM phase=${PHASE} elapsed=$((SECONDS - STARTED))s"
   exit 143
+}
+
+cleanup_artifacts() {
+  rm -rf "$REPO_DIR"
+  rm -f "$WORK"/metadata.json "$WORK"/pr.json "$WORK"/files.json \
+    "$WORK"/pr.diff "$WORK"/diff.stat "$WORK"/kubeconfig \
+    "$WORK"/events.jsonl "$WORK"/verdict.json
 }
 
 trap 'on_error "$LINENO" "$BASH_COMMAND"' ERR
