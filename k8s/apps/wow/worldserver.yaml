@@ -60,7 +60,7 @@ spec:
       initContainers:
         - name: client-data
           # same image & behaviour as the upstream ac-client-data container
-          image: acore/ac-wotlk-client-data:master@sha256:ffc8198b28461e4693e39a32fc3ba8e565740232d7e62b23f984ea13c9dbe3ab
+          image: acore/ac-wotlk-client-data:master@sha256:4809878b165342f91fff76780d3ad18bc0c7b6213ab19865051fe6be33509e25
           env:
             - name: DATAPATH
               value: /azerothcore/env/dist/data
