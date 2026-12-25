@@ -26,7 +26,7 @@ spec:
         fsGroup: 100000
       containers:
         - name: dagu
-          image: ghcr.io/dagucloud/dagu:2.30.1@sha256:3efe2346f248c9450bac61e91bc73080a9ef4a7e594b1cd0670cecdd256a3caa
+          image: ghcr.io/dagucloud/dagu:2.31.1@sha256:1fd2fc5805409759ec26b4a5e4edd978f511aabe5700826e1668cf2d068c1c77
           command: ["dagu", "start-all"]
           envFrom:
             - secretRef:
