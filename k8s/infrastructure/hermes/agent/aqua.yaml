@@ -20,4 +20,4 @@ packages:
 
   # Parsing kubectl/flux JSON and YAML output.
   - name: jqlang/jq@jq-1.8.2
-  - name: mikefarah/yq@v4.53.3
+  - name: mikefarah/yq@v4.55.1
