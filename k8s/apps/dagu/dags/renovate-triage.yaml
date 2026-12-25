@@ -145,7 +145,7 @@ kubernetes:
     seccomp_profile: { type: RuntimeDefault }
   resources:
     requests: { cpu: 100m, memory: 512Mi }
-    limits: { cpu: "2", memory: 2Gi }
+    limits: { cpu: "2", memory: 3Gi }
 
 steps:
   - id: triage
@@ -172,7 +172,7 @@ steps:
         - name: work
           empty_dir: { size_limit: 1Gi }
         - name: tmp
-          empty_dir: { medium: Memory, size_limit: 256Mi }
+          empty_dir: { size_limit: 1Gi }
       volume_mounts:
         - { name: work, mount_path: /work }
         - { name: tmp, mount_path: /tmp }
