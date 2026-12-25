@@ -26,5 +26,6 @@ spec:
   sync:
     kind: GitRepository
     url: "https://github.com/minchingtonak/k3s-homelab.git"
-    ref: "refs/heads/main"
+    # Prototype testing tracks the work branch; switch to refs/heads/main after merging.
+    ref: "refs/heads/feat/talos-prototype"
     path: "k8s/clusters/talos-proto"
