@@ -215,6 +215,9 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: pricebuddy
+        # Opt in to newt's egress allowlist so the Pangolin resource can target
+        # pricebuddy.pricebuddy.svc.cluster.local:80 directly.
+        newt.homelab/allow: "true"
     spec:
       enableServiceLinks: false
       containers:

@@ -3,5 +3,4 @@ kind: Kustomization
 resources:
   - deployment.yaml
   - ingressroute.yaml
-  - ingressroute-tunnel.yaml
   - pricebuddy-secret.sops.yaml
