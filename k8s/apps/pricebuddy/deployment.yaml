@@ -1,0 +1,334 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: pricebuddy
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pricebuddy-database
+  namespace: pricebuddy
+  labels:
+    recurring-job.longhorn.io/source: "enabled"
+    recurring-job-group.longhorn.io/cold: "enabled"
+    recurring-job-group.longhorn.io/default: "disabled"
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pricebuddy-storage
+  namespace: pricebuddy
+  labels:
+    recurring-job.longhorn.io/source: "enabled"
+    recurring-job-group.longhorn.io/cold: "enabled"
+    recurring-job-group.longhorn.io/default: "disabled"
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pricebuddy-env
+  namespace: pricebuddy
+data:
+  # PriceBuddy's docker-compose bind-mounts a writable .env at /app/.env and
+  # refuses to start without one. All real configuration is supplied through
+  # the process environment below, so the file only needs to exist.
+  .env: |
+    # Runtime configuration comes from the container environment.
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pricebuddy-database
+  namespace: pricebuddy
+  labels:
+    app.kubernetes.io/name: pricebuddy-database
+  annotations:
+    secret.reloader.stakater.com/reload: pricebuddy
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pricebuddy-database
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: pricebuddy-database
+    spec:
+      containers:
+        - name: mysql
+          image: docker.io/library/mysql:8.2@sha256:212fe73edca5df6ff14826d5eb975c914bfb91f82a2e923f9050568f99525da1
+          # Binary logs are on by default in MySQL 8 and can eat many GB. The
+          # upstream compose disables them too.
+          args:
+            - --skip-log-bin
+          env:
+            - name: MYSQL_DATABASE
+              value: pricebuddy
+            - name: MYSQL_USER
+              value: pricebuddy
+            - name: MYSQL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: pricebuddy
+                  key: DB_PASSWORD
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: pricebuddy
+                  key: DB_ROOT_PASSWORD
+          ports:
+            - name: mysql
+              containerPort: 3306
+              protocol: TCP
+          readinessProbe:
+            tcpSocket:
+              port: mysql
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: mysql
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          volumeMounts:
+            - name: database
+              mountPath: /var/lib/mysql
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "100m"
+            limits:
+              memory: "1Gi"
+      volumes:
+        - name: database
+          persistentVolumeClaim:
+            claimName: pricebuddy-database
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pricebuddy-database
+  namespace: pricebuddy
+  annotations:
+    gatus.home-operations.com/endpoint: |
+      alerts:
+        - type: pushover
+spec:
+  selector:
+    app.kubernetes.io/name: pricebuddy-database
+  ports:
+    - name: mysql
+      port: 3306
+      targetPort: 3306
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pricebuddy-scraper
+  namespace: pricebuddy
+  labels:
+    app.kubernetes.io/name: pricebuddy-scraper
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pricebuddy-scraper
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: pricebuddy-scraper
+    spec:
+      containers:
+        - name: scraper
+          image: jez500/seleniumbase-scrapper:v1.0.1@sha256:e3030d4545a66b40ad0e77b046a2e794efdc6c5274bbb5c80e35a61841fb8bbc
+          ports:
+            - name: http
+              containerPort: 3000
+              protocol: TCP
+          readinessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "100m"
+            limits:
+              memory: "1Gi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pricebuddy-scraper
+  namespace: pricebuddy
+  annotations:
+    gatus.home-operations.com/endpoint: |
+      alerts:
+        - type: pushover
+spec:
+  selector:
+    app.kubernetes.io/name: pricebuddy-scraper
+  ports:
+    - name: http
+      port: 3000
+      targetPort: 3000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pricebuddy
+  namespace: pricebuddy
+  labels:
+    app.kubernetes.io/name: pricebuddy
+  annotations:
+    secret.reloader.stakater.com/reload: pricebuddy
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pricebuddy
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: pricebuddy
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: pricebuddy
+          image: jez500/pricebuddy:v1.1.7@sha256:cb11e9a24136863c5bef883adba3288ff03f024208a2c63217ec8d677c83ad3b
+          env:
+            - name: TZ
+              value: America/New_York
+            - name: APP_NAME
+              value: PriceBuddy
+            - name: APP_ENV
+              value: production
+            - name: APP_DEBUG
+              value: "false"
+            - name: APP_LOCALE
+              value: en
+            # The public (Pangolin) hostname is canonical: links and OIDC
+            # redirects generated by the app must point at it.
+            - name: APP_URL
+              value: https://pricebuddy.minch.zone
+            - name: ASSET_URL
+              value: https://pricebuddy.minch.zone
+            - name: SESSION_SECURE_COOKIE
+              value: "true"
+            - name: TRUSTED_PROXIES
+              value: "*"
+            - name: APP_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: pricebuddy
+                  key: APP_KEY
+            - name: DB_CONNECTION
+              value: mysql
+            - name: DB_HOST
+              value: pricebuddy-database
+            - name: DB_PORT
+              value: "3306"
+            - name: DB_DATABASE
+              value: pricebuddy
+            - name: DB_USERNAME
+              value: pricebuddy
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: pricebuddy
+                  key: DB_PASSWORD
+            - name: SCRAPER_BASE_URL
+              value: http://pricebuddy-scraper:3000
+            # Used only on first boot to seed the admin account. Without
+            # APP_USER_PASSWORD the image prints a random one to the log.
+            - name: APP_USER_EMAIL
+              value: admin@example.com
+            - name: APP_USER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: pricebuddy
+                  key: APP_USER_PASSWORD
+          ports:
+            - name: http
+              containerPort: 80
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+              httpHeaders:
+                - name: Host
+                  value: pricebuddy.minch.zone
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+              httpHeaders:
+                - name: Host
+                  value: pricebuddy.minch.zone
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+          volumeMounts:
+            - name: storage
+              mountPath: /app/storage
+            - name: env
+              mountPath: /app/.env
+              subPath: .env
+              readOnly: true
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "100m"
+            limits:
+              memory: "1Gi"
+      volumes:
+        - name: storage
+          persistentVolumeClaim:
+            claimName: pricebuddy-storage
+        - name: env
+          configMap:
+            name: pricebuddy-env
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pricebuddy
+  namespace: pricebuddy
+  annotations:
+    gatus.home-operations.com/endpoint: |
+      alerts:
+        - type: pushover
+spec:
+  selector:
+    app.kubernetes.io/name: pricebuddy
+  ports:
+    - port: 80
+      targetPort: 80
+      name: http
