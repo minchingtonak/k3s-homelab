@@ -1,21 +1,8 @@
-# PriceBuddy's public face through the Pangolin tunnel:
-#
-#   pangolin edge (TLS for *.minch.zone) -> newt -> traefik-tunnel svc :8081
-#   -> this router -> pricebuddy
-#
-# No TLS here: Pangolin terminates it publicly and newt reaches Traefik
-# in-cluster over plain HTTP. The listener is plain HTTP, so Traefik would
-# rewrite X-Forwarded-Proto to `http`; Laravel is configured with
-# SESSION_SECURE_COOKIE=true and APP_URL=https://…, so the middleware below
-# force-sets the header for this router.
-#
-# No authentik middleware here (unlike the item.fyi route): a forward-auth
-# redirect to auth.item.fyi is not resolvable for public visitors. PriceBuddy
-# has its own account login, which guards the app here.
-#
-# The Pangolin resource itself lives in the Pangolin dashboard, not this
-# repo: an HTTP resource for pricebuddy.minch.zone targeting
-# http://traefik-tunnel.traefik-system.svc.cluster.local:8081.
+# Public route via the Pangolin tunnel (resource is configured in the Pangolin
+# dashboard: pricebuddy.minch.zone -> traefik-tunnel svc :8081).
+# No authentik here (not resolvable publicly); PriceBuddy's login guards it.
+# Force X-Forwarded-Proto=https since the tunnel reaches Traefik over HTTP
+# while Laravel requires secure cookies.
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
