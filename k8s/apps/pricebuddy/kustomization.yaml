@@ -4,5 +4,4 @@ resources:
   - deployment.yaml
   - ingressroute.yaml
   - ingressroute-tunnel.yaml
-  # FIXME: replace with pricebuddy-secret.sops.yaml once encrypted.
-  - pricebuddy-secret.yaml
+  - pricebuddy-secret.sops.yaml
