@@ -15,6 +15,10 @@ configMapGenerator:
       - config.yaml
       - agent-aqua.yaml=agent/aqua.yaml
       - bootstrap.sh
+      - cluster-brief-collect.py=scripts/cluster-brief-collect.py
+      - cluster-brief-job.json=cron/cluster-brief-job.json
+      - cluster-brief-prompt.md=cron/cluster-brief-prompt.md
+      - sync-cron-jobs.py
       - profile-hermes-tools.sh
       - bash-pretty.ts=hooks/bash-pretty.ts
       - bash-pretty-hook.mjs=hooks/bash-pretty-hook.mjs

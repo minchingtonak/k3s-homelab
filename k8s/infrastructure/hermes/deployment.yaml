@@ -119,7 +119,7 @@ spec:
             - name: DISCORD_ALLOWED_USERS
               value: "196093720460918785"
             - name: DISCORD_ALLOWED_CHANNELS
-              value: "1588234295946776616"
+              value: "1588234295946776616,1588245076205904017"
             - name: DISCORD_HOME_CHANNEL
               value: "1588234295946776616"
           resources:

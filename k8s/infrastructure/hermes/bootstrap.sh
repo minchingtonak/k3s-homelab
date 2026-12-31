@@ -27,6 +27,7 @@ REPO_URL="${HERMES_REPO_URL:-https://github.com/minchingtonak/k3s-homelab.git}"
 BOOTSTRAP_DIR="${HERMES_BOOTSTRAP_DIR:-/opt/hermes-bootstrap}"
 BIN_DIR="${HERMES_HOME}/bin"
 PYLIBS="${HERMES_HOME}/pylibs"
+SCRIPTS_DIR="${HERMES_HOME}/scripts"
 CONFIG_SRC="${BOOTSTRAP_DIR}/config.yaml"
 CONFIG_DST="${HERMES_HOME}/config.yaml"
 CONFIG_STAMP="${HERMES_HOME}/.config.repo-sha256"
@@ -37,7 +38,7 @@ AUTH_DIR="$(dirname "${GH_DIR}")"
 CLONED=0
 
 log "preparing persistent directories"
-mkdir -p "${HERMES_HOME}" "${BIN_DIR}" "${PYLIBS}" "${WORKSPACE}" "${AUTH_DIR}" "${GH_DIR}"
+mkdir -p "${HERMES_HOME}" "${BIN_DIR}" "${PYLIBS}" "${SCRIPTS_DIR}" "${WORKSPACE}" "${AUTH_DIR}" "${GH_DIR}"
 chown "${OWNER_UID}:${OWNER_GID}" "${HERMES_HOME}" "${WORKSPACE}" "${AUTH_DIR}"
 
 if [ -d "${REPO_DIR}/.git" ]; then
@@ -126,6 +127,15 @@ else
   log "config.yaml unchanged since last install"
 fi
 
+install -m 0755 "${BOOTSTRAP_DIR}/cluster-brief-collect.py" \
+  "${SCRIPTS_DIR}/cluster-brief-collect.py"
+
+[ -x "${AGENT_PYTHON}" ] || die "${AGENT_PYTHON} not found; cannot sync cron jobs"
+log "syncing repo-managed cron jobs"
+HERMES_HOME="${HERMES_HOME}" PYTHONPATH="/opt/hermes" \
+  "${AGENT_PYTHON}" "${BOOTSTRAP_DIR}/sync-cron-jobs.py" \
+  "${BOOTSTRAP_DIR}/cluster-brief-job.json"
+
 if [ -d "${REPO_DIR}/.git" ]; then
   git -C "${REPO_DIR}" -c safe.directory="${REPO_DIR}" config core.hooksPath .githooks
   git -C "${REPO_DIR}" -c safe.directory="${REPO_DIR}" config user.name "Alec Minchington"
@@ -148,7 +158,8 @@ printf '%s' "${GH_TOKEN}" \
   | env -u GH_TOKEN GH_HOST=github.com GH_CONFIG_DIR="${GH_DIR}" \
     "${BIN_DIR}/gh" auth login --with-token || die "gh auth login failed"
 
-chown -R "${OWNER_UID}:${OWNER_GID}" "${BIN_DIR}" "${PYLIBS}" "${GH_DIR}"
+chown -R "${OWNER_UID}:${OWNER_GID}" "${BIN_DIR}" "${PYLIBS}" "${GH_DIR}" \
+  "${SCRIPTS_DIR}" "${HERMES_HOME}/cron"
 chmod 0700 "${GH_DIR}"
 if [ "${CLONED}" = "1" ]; then
   chown -R "${OWNER_UID}:${OWNER_GID}" "${REPO_DIR}"

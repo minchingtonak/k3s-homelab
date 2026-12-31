@@ -150,7 +150,8 @@ plainly and report the PR URL with its pending state. Pending is not passing.
 ## Reading the cluster
 
 You have `get`/`list`/`watch` on pods, logs, events, nodes, Flux resources,
-CRDs, `kubectl top`, and the Prometheus HTTP API — everything except one thing.
+CRDs, `kubectl top`, and the Prometheus and Loki HTTP APIs — everything except
+one thing.
 Lean on it: diagnose from live state rather than guessing from manifests.
 
 The exception is **Secrets**, which you cannot read from the cluster. That is
@@ -198,6 +199,27 @@ Everything read-only in the Prometheus API is reachable: `query`, `query_range`,
 `series`, `labels`, `targets`, `rules`, `alerts`. Writes are not — `POST` maps to
 the `create` verb, which you do not have, so the admin/TSDB endpoints are closed.
 
+### Logs and Kubernetes events (Loki)
+
+Loki holds pod logs plus Kubernetes events (180d retention). Kubernetes itself
+expires events after ~1h, so `kubectl get events` cannot show what happened
+last night; query Loki instead. Access uses the same apiserver service proxy:
+
+```bash
+LOKI=/api/v1/namespaces/monitoring/services/http:loki:3100/proxy
+
+# Warning events from the last 24h (JSON line per event; namespace is a label)
+kubectl get --raw "$LOKI/loki/api/v1/query_range?query=$(printf '{cluster="minicluster",job="kubernetes-events"}' | jq -sRr @uri)&start=$(( ($(date +%s) - 86400) * 1000000000 ))&end=$(( $(date +%s) * 1000000000 ))&limit=200" | jq .
+```
+
+The `alloy-events` collector ships Warning Kubernetes events at that job label
+(Normal events are dropped at ingest). Each log line is JSON with `name`,
+`kind`, `reason`, `type`, `count`, `msg`, `sourcecomponent`, etc.; `namespace`
+and `job` are stream labels. Pod logs live under `{cluster="minicluster"}` with
+`namespace`, `pod`, `container` labels. Loki's read API is GET-only for you —
+do not attempt push/delete endpoints. Query results count against the prompt,
+so use `limit` and LogQL filters rather than fetching whole streams.
+
 ### Point-in-time sampling caveats
 
 When you do sample live, remember the two point-in-time sources can disagree
@@ -206,6 +228,21 @@ the raw PodMetrics API (`kubectl get --raw /apis/metrics.k8s.io/...`) is a rate
 over a ~15s window, so it reads high when the window sits fully inside a CPU
 burst. Sample both before calling a value wrong, and check the pod logs for
 what the workload was doing.
+
+## Scheduled cluster brief
+
+A Hermes cron job (`cluster-brief`, id `clusterbrief`) posts a daily morning
+brief to the `#cluster-brief` Discord channel (separate from the home channel)
+at 08:30 America/New_York. It is read-only like every other agent session: the
+repo-authored job definition is in
+`k8s/infrastructure/hermes/cron/cluster-brief-job.json` (prompt in
+`cluster-brief-prompt.md`), and its pre-run script
+`k8s/infrastructure/hermes/scripts/cluster-brief-collect.py` emits a JSON
+snapshot (alerts, Flux failures, certs, backup coverage, warning events,
+capacity). Bootstrap installs the script into `$HERMES_HOME/scripts/` and syncs
+the cron job from the repo on every pod start; edit those files via a pull
+request, never edit the live job in Discord/the pod. If the job is wrong for
+you (noise rules, thresholds, wording), fix the repo files.
 
 ## Repo layout
 

@@ -1,0 +1,79 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: alloy-events
+  namespace: monitoring
+spec:
+  interval: 1h
+  timeout: 10m
+  chart:
+    spec:
+      chart: alloy
+      version: "1.17.0" # https://github.com/grafana/alloy/blob/main/operations/helm/charts/alloy/CHANGELOG.md
+      sourceRef:
+        kind: HelmRepository
+        name: grafana
+      interval: 1h
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+  values:
+    # Events are cluster-scoped, so a single replica suffices. Running this on
+    # the pod-log DaemonSet would ingest every event once per node.
+    controller:
+      type: deployment
+      replicas: 1
+
+    alloy:
+      resources:
+        requests:
+          cpu: 50m
+          memory: 64Mi
+        limits:
+          memory: 256Mi
+      configMap:
+        content: |-
+          // Ship Kubernetes Warning events to Loki. Kubernetes expires events
+          // after ~1h (apiserver --event-ttl), so without this a morning brief
+          // cannot see what happened overnight; Loki keeps them for 180d.
+          loki.write "default" {
+            endpoint {
+              url = "http://loki.monitoring.svc.cluster.local:3100/loki/api/v1/push"
+            }
+          }
+
+          loki.source.kubernetes_events "events" {
+            job_name   = "kubernetes-events"
+            log_format = "json"
+            forward_to = [loki.process.events.receiver]
+          }
+
+          // Normal events are routine pod churn (Scheduled, Pulled, Created,
+          // SuccessfulRescale, ...). Drop them at ingest so only Warning events
+          // reach Loki; the JSON line carries namespace via the stream label
+          // and kind/name/reason/count/msg in its fields.
+          loki.process "events" {
+            stage.json {
+              expressions = {
+                type = "type",
+              }
+            }
+
+            stage.drop {
+              source              = "type"
+              expression          = "^Normal$"
+              drop_counter_reason = "normal_events"
+            }
+
+            stage.static_labels {
+              values = {
+                cluster = "minicluster",
+                source  = "events",
+              }
+            }
+
+            forward_to = [loki.write.default.receiver]
+          }
