@@ -1,10 +1,11 @@
 {
   "clusterbrief": {
-    "name": "cluster-brief",
+    "name": "Cluster brief",
     "schedule": "30 8 * * *",
     "timezone": "America/New_York",
     "deliver": "discord:1588245076205904017",
     "failure_deliver": "discord:1588245076205904017",
+    "attach_to_session": true,
     "workdir": "/workspace/k3s-homelab",
     "script": "cluster-brief-collect.py",
     "enabled_toolsets": ["terminal", "file"],

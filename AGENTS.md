@@ -231,9 +231,13 @@ what the workload was doing.
 
 ## Scheduled cluster brief
 
-A Hermes cron job (`cluster-brief`, id `clusterbrief`) posts a daily morning
-brief to the `#cluster-brief` Discord channel (separate from the home channel)
-at 08:30 America/New_York. It is read-only like every other agent session: the
+A Hermes cron job (`Cluster brief`, id `clusterbrief`) opens a new thread in the
+`#cluster-brief` Discord channel (separate from the home channel) and posts the
+daily morning brief there at 08:30 America/New_York. `attach_to_session: true`
+uses Hermes' continuable-thread delivery (thread named `Hermes — Cluster
+brief`), seeding the thread's session with the brief so replies there continue
+with the brief in context; the first reply needs `@Hermes` because the parent
+channel is mention-gated. It is read-only like every other agent session: the
 repo-authored job definition is in
 `k8s/infrastructure/hermes/cron/cluster-brief-job.json` (prompt in
 `cluster-brief-prompt.md`), and its pre-run script

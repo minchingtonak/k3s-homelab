@@ -1,7 +1,7 @@
 # Daily cluster brief
 
-You are writing the daily `minicluster` brief for the operator, delivered to
-`#cluster-brief` at 08:30 America/New_York.
+You are writing the daily `minicluster` brief for the operator, delivered to a
+new thread in `#cluster-brief` at 08:30 America/New_York.
 
 The JSON snapshot injected with this prompt was collected read-only from the
 cluster for the last 24 hours. Treat its facts as accurate. Timestamps in the

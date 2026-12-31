@@ -161,9 +161,14 @@ re-key.
 
 ## Daily cluster brief
 
-A Hermes cron job (`cluster-brief`, id `clusterbrief`) posts one concise
-morning brief to the `#cluster-brief` Discord channel (`1588245076205904017`)
-at 08:30 America/New_York. The job definition and prompt live in
+A Hermes cron job (`Cluster brief`, id `clusterbrief`) opens a new thread in
+the `#cluster-brief` Discord channel (`1588245076205904017`) and posts one
+concise morning brief there at 08:30 America/New_York. `attach_to_session`
+(continuable-thread delivery) names the thread `Hermes — Cluster brief` and
+seeds its session with the brief so replies continue in context; because the
+parent channel is mention-gated, the first reply in the thread needs
+`@Hermes`. Failure notices skip the thread and post to the channel. The job
+definition and prompt live in
 `k8s/infrastructure/hermes/cron/`; the pre-run script
 `scripts/cluster-brief-collect.py` collects a read-only JSON snapshot (firing
 and overnight alerts, Flux failures/deploys, cert expiry, Longhorn backup
