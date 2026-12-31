@@ -60,7 +60,7 @@ renders the date in each viewer's timezone):
 
 Then only the sections that have content:
 
-#### 🚨 Needs attention
+### 🚨 Needs attention
 
 - Up to 3 items. Format:
   `- **<short title>** — <what happened + how long/since> · likely cause · next step.`
@@ -69,7 +69,7 @@ Then only the sections that have content:
 - `overnight_alerts` are resolved; never put one under Needs attention unless
   the same alert is still firing in `attention`.
 
-#### 🌙 Overnight
+### 🌙 Overnight
 
 - One line per resolved alert/incident worth knowing: what, namespace/object,
   time range, duration.
@@ -78,14 +78,14 @@ Then only the sections that have content:
   rollout churn that resolved quickly), but keep repeated or current ones.
 - Write "No alerts or notable events." when there were none.
 
-#### 📦 Backups & changes
+### 📦 Backups & changes
 
 - Backup summary (Longhorn stale volumes, backup CronJobs, backup-verify) —
   say OK succinctly or flag the failure.
 - Notable deploys/changes in the last 24h (chart/app version), or "No
   deploys."
 
-#### 📈 Pulse
+### 📈 Pulse
 
 - Only if something in `capacity` is worth knowing (disk or PVC near a
   threshold, restarts). Otherwise omit the section.
@@ -97,7 +97,9 @@ If the snapshot is quiet, keep the whole message to 2-4 lines: status line plus
 Discord formatting:
 
 - Use **bold** for titles and `inline code` for names/namespaces.
-- No Markdown tables, no `#` headings, no @everyone/@here or user mentions.
+- No Markdown tables; no `#`, `##`, or `####` headings (use only the `###`
+  section labels shown above — Discord does not render `####` and shows the
+  hashes literally); no @everyone/@here or user mentions.
 - Whenever you mention a date or time, use Discord's localized timestamp
   markup instead of writing a clock time: `<t:EPOCH:t>` short time,
   `<t:EPOCH:f>` date + time, `<t:EPOCH:D>` date, `<t:EPOCH:R>` relative
