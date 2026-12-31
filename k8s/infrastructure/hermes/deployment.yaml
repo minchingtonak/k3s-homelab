@@ -119,9 +119,9 @@ spec:
             - name: DISCORD_ALLOWED_USERS
               value: "196093720460918785"
             - name: DISCORD_ALLOWED_CHANNELS
-              value: "1527458870484664461"
+              value: "1588234295946776616"
             - name: DISCORD_HOME_CHANNEL
-              value: "1527458870484664461"
+              value: "1588234295946776616"
           resources:
             requests:
               cpu: 500m
