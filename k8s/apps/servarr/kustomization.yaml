@@ -13,7 +13,6 @@ resources:
   - prowlarr.yaml
   - sonarr.yaml
   - radarr.yaml
-  - lidarr.yaml
   - triggarr.yaml
   - listenarr.yaml
   - bazarr.yaml
