@@ -279,9 +279,13 @@ spec:
             - name: http
               containerPort: 80
               protocol: TCP
+          # `/` is a 302 to the Filament admin dashboard, and kubelet treats a
+          # redirect as a probe warning ("Probe terminated redirects"), logging
+          # it every 10s. `/manifest.json` is an unauthenticated route that
+          # answers 200 directly, so probe that instead.
           readinessProbe:
             httpGet:
-              path: /
+              path: /manifest.json
               port: http
               httpHeaders:
                 - name: Host
@@ -290,7 +294,7 @@ spec:
             timeoutSeconds: 5
           livenessProbe:
             httpGet:
-              path: /
+              path: /manifest.json
               port: http
               httpHeaders:
                 - name: Host
