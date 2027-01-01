@@ -38,6 +38,7 @@ discord:
   free_response_auto_thread: true
   free_response_channels:
     - "1588234295946776616"
+    - "1588245076205904017"
 memory:
   memory_enabled: true
   user_profile_enabled: true
