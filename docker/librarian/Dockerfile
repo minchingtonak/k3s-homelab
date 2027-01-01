@@ -14,7 +14,7 @@
 # Build context is librarian/ (see scripts/images/build-librarian-image.sh); the
 # base pin matches docker/azerothcore so the cluster patches one ubuntu.
 
-ARG UBUNTU_VERSION=24.04@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852
+ARG UBUNTU_VERSION=24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
 
 # --- stage 1: keyfinder-cli builder ----------------------------------------
 # Built from source because nobody packages it: libKeyFinder + the CLI wrapper,
