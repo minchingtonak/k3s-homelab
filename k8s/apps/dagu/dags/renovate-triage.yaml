@@ -1,5 +1,5 @@
 description: classify changed Renovate PRs; publish advisory labels and evidence only
-schedule: "0 9 * * 6" # Saturday 09:00 in DAGU_TZ (America/New_York)
+schedule: "30 8 * * 6" # Saturday 08:30 in DAGU_TZ (America/New_York)
 working_dir: /dagu/dags
 artifacts:
   enabled: true
