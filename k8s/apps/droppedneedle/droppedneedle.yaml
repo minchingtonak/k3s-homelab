@@ -93,7 +93,7 @@ spec:
         fsGroup: 100000
       containers:
         - name: droppedneedle
-          image: droppedneedle/droppedneedle:v3.4.0@sha256:1c49c2fffedd530b65535983c063623347306093637f248334389d7b5c112fa9
+          image: droppedneedle/droppedneedle:v3.5.0@sha256:c72e1043697c1653382a71cd54fd55ca8f2b6d6e496bcd2baa3913eb2b184eae
           env:
             - name: PUID
               value: "100000"
