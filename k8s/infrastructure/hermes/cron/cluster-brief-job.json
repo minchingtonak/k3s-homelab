@@ -1,7 +1,7 @@
 {
   "clusterbrief": {
     "name": "Cluster brief",
-    "schedule": "30 8 * * *",
+    "schedule": "45 8 * * *",
     "timezone": "America/New_York",
     "deliver": "discord:1588245076205904017",
     "failure_deliver": "discord:1588245076205904017",
