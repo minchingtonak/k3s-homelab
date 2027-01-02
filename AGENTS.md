@@ -233,7 +233,9 @@ what the workload was doing.
 
 A Hermes cron job (`Cluster brief`, id `clusterbrief`) opens a new thread in the
 `#cluster-brief` Discord channel (separate from the home channel) and posts the
-daily morning brief there at 08:30 America/New_York. `attach_to_session: true`
+daily morning brief there at 08:45 America/New_York (after the Saturday
+08:00 `renovate-triage` Dagu run, so its results are in the snapshot).
+`attach_to_session: true`
 uses Hermes' continuable-thread delivery (thread named `Hermes — Cluster
 brief`), seeding the thread's session with the brief so replies there continue
 with the brief in context; the first reply needs `@Hermes` because the parent
