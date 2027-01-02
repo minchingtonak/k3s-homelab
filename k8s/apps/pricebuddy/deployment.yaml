@@ -70,7 +70,7 @@ spec:
     spec:
       containers:
         - name: mysql
-          image: docker.io/library/mysql:8.2@sha256:212fe73edca5df6ff14826d5eb975c914bfb91f82a2e923f9050568f99525da1
+          image: docker.io/library/mysql:8.4@sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea
           # Binary logs are on by default in MySQL 8 and can eat many GB. The
           # upstream compose disables them too.
           args:

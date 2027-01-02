@@ -22,7 +22,7 @@ spec:
       containers:
         - name: mariadb
           # https://docs.romm.app/latest/getting-started/quick-start/
-          image: docker.io/library/mariadb:12.3@sha256:d46e102fa8b9b72bfcdeb56f9dd538742092119dc8b11f31fe662605cd234cd9
+          image: docker.io/library/mariadb:12.3@sha256:b34e1f2b9d369e43e98f3345357ad009bbbe05ccba97c83f1ee616b6f614d021
           env:
             - name: MARIADB_DATABASE
               value: romm
