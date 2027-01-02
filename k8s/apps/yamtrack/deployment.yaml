@@ -93,7 +93,7 @@ spec:
       containers:
         - name: yamtrack
           # https://github.com/FuzzyGrim/Yamtrack
-          image: ghcr.io/fuzzygrim/yamtrack:0.26.3@sha256:186754674a14c1c3ab094f59c1906a6256f09ab7a27665491a83be982fcc4d18
+          image: ghcr.io/fuzzygrim/yamtrack:0.27.0@sha256:3e423fec7739c91151d37b0d38029d08e075d1093adde0a5606c6f704a0cd90a
           env:
             - name: TZ
               value: "America/New_York"
