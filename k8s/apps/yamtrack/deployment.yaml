@@ -29,7 +29,7 @@ spec:
         fsGroup: 1000
       containers:
         - name: redis
-          image: docker.io/library/redis:8-alpine@sha256:2d3814be5e9b06a30a0be54770b7e12052e7e79ec85271aefd34875c1f393b23
+          image: docker.io/library/redis:8-alpine@sha256:784c64a831a6005c2f37c2a3442beb9713360aa91f4c8c89e85af2a0e8428c1d
           ports:
             - name: redis
               containerPort: 6379
