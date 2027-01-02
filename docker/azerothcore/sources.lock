@@ -1,7 +1,7 @@
 # Full upstream commit SHAs for the paired worldserver/db-import build.
 # Renovate tracks each repository's master branch through its git-refs datasource.
 # Override individual refs with WOW_AC_REF / WOW_MOD_*_REF for manual builds.
-AC_REF=685722c0abd0b71ad63183b0cf60f09166ee940a
+AC_REF=0df01847c58ed90d6e682cee7cb91a4920e0f5d5
 MOD_TRANSMOG_REF=c5fdb7647551d8116a77ed7cf0d81b9301cd7d35
 MOD_AUTOBALANCE_REF=588a6982abd5aac42e5a787d5113c2419076c58c
 MOD_AOE_LOOT_REF=ffe1bd7482b6710c94985289ed5aed2c76c175f6
